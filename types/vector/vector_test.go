@@ -80,13 +80,13 @@ func TestVecNMetric(t *testing.T) {
 	if got := Of(0.0, 0.0).Lerp(Of(10.0, -10.0), 0.25); !got.Equal(Of(2.5, -2.5)) {
 		t.Errorf("Lerp = %v", got)
 	}
-	if got := Of(1.0, 0.0).AngleTo(Of(0.0, 2.0)); math.Abs(got-math.Pi/2) > eps {
+	if got := Of(1.0, 0.0).AngleTo(Of(0.0, 2.0)); !(math.Abs(got-math.Pi/2) <= eps) {
 		t.Errorf("AngleTo = %v", got)
 	}
 	if got := Of(1.0, 1.0).AngleTo(Of(2.0, 2.0)); math.IsNaN(got) || got > 1e-7 {
 		t.Errorf("AngleTo(parallel) = %v, want ~0", got)
 	}
-	if got := Of(1.0, 1.0).AngleTo(Of(-3.0, -3.0)); math.IsNaN(got) || math.Abs(got-math.Pi) > 1e-7 {
+	if got := Of(1.0, 1.0).AngleTo(Of(-3.0, -3.0)); math.IsNaN(got) || !(math.Abs(got-math.Pi) <= 1e-7) {
 		t.Errorf("AngleTo(opposite) = %v, want ~π", got)
 	}
 	if Of(1.0, 0.0).AngleTo(Zero[float64](2)) != 0 {
@@ -186,13 +186,13 @@ func TestVec2(t *testing.T) {
 	if got := Of2(1.0, 0.0).Rotate(math.Pi / 2); !got.ApproxEqual(Of2(0.0, 1.0), eps) {
 		t.Errorf("Rotate = %v", got)
 	}
-	if got := Of2(0.0, 2.0).Angle(); math.Abs(got-math.Pi/2) > eps {
+	if got := Of2(0.0, 2.0).Angle(); !(math.Abs(got-math.Pi/2) <= eps) {
 		t.Errorf("Angle = %v", got)
 	}
 	if got := FromPolar[float64](2, math.Pi); !got.ApproxEqual(Of2(-2.0, 0.0), eps) {
 		t.Errorf("FromPolar = %v", got)
 	}
-	if got := Of2(1.0, 0.0).AngleTo(Of2(-1.0, 0.0)); math.Abs(got-math.Pi) > eps {
+	if got := Of2(1.0, 0.0).AngleTo(Of2(-1.0, 0.0)); !(math.Abs(got-math.Pi) <= eps) {
 		t.Errorf("AngleTo = %v", got)
 	}
 	if got := Of2(2.0, 3.0).Project(Of2(0.0, 7.0)); got != Of2(0.0, 3.0) {
@@ -255,7 +255,7 @@ func TestVec3(t *testing.T) {
 	if !(Vec3[float64]{}).Normalize().IsZero() {
 		t.Errorf("Normalize(0)")
 	}
-	if got := Of3(1.0, 0.0, 0.0).AngleTo(Of3(0.0, 0.0, 5.0)); math.Abs(got-math.Pi/2) > eps {
+	if got := Of3(1.0, 0.0, 0.0).AngleTo(Of3(0.0, 0.0, 5.0)); !(math.Abs(got-math.Pi/2) <= eps) {
 		t.Errorf("AngleTo = %v", got)
 	}
 	if got := Of3(1.0, 2.0, 3.0).Project(Of3(0.0, 0.0, 2.0)); got != Of3(0.0, 0.0, 3.0) {
@@ -285,8 +285,8 @@ func TestFixedVectorsAgreeWithVecN(t *testing.T) {
 	}
 	for i, p := range pairs {
 		f := fixed[i]
-		if math.Abs(f.length-p.a.Length()) > eps || math.Abs(f.dist-p.a.Distance(p.b)) > eps ||
-			math.Abs(f.angle-p.a.AngleTo(p.b)) > eps || !f.norm.ApproxEqual(p.a.Normalize(), eps) ||
+		if !(math.Abs(f.length-p.a.Length()) <= eps) || !(math.Abs(f.dist-p.a.Distance(p.b)) <= eps) ||
+			!(math.Abs(f.angle-p.a.AngleTo(p.b)) <= eps) || !f.norm.ApproxEqual(p.a.Normalize(), eps) ||
 			!f.proj.ApproxEqual(p.a.Project(p.b), eps) || !f.lerp.ApproxEqual(p.a.Lerp(p.b, 0.3), eps) {
 			t.Errorf("dimension %d: fixed-size and VecN results differ", p.a.Dim())
 		}
@@ -352,7 +352,7 @@ func TestLengthAtExtremes(t *testing.T) {
 			"VecN.Distance": Of(3*x/3, 4*x/3).Distance(Zero[float64](2)),
 		}
 		for name, l := range got {
-			if math.Abs(l-want) > want*1e-14 {
+			if !(math.Abs(l-want) <= want*1e-14) {
 				t.Errorf("%s of scale %g = %g, want %g", name, x, l, want)
 			}
 		}
