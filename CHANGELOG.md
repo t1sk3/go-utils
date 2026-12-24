@@ -39,6 +39,13 @@ v0.7.0 is retracted.
   a slice. Ported from v0.7.0, with a fix: popping a NaN no longer gives the Set new
   storage, which broke the sharing between copies that `set.Set` documents.
 
+### Fixed
+
+- `vector`: `AngleTo` and `Project` returned NaN for vectors with components larger
+  than about 1e154, because the dot product overflowed, and `Project` returned the zero
+  vector when projecting onto a vector smaller than about 1e-154, because o·o
+  underflowed. Ordinary inputs give bit-for-bit the same results as before.
+
 ### Documentation
 
 - Each package section of the README ends with a link to that package's reference on

@@ -192,8 +192,11 @@ func (v Vec3[T]) Extend(w T) Vec4[T] { return Vec4[T]{v.X, v.Y, v.Z, w} }
 // AngleTo returns the angle between v and o in radians, in [0, π]. It returns 0 if
 // either vector is zero.
 func (v Vec3[T]) AngleTo(o Vec3[T]) float64 {
-	dot := float64(v.X)*float64(o.X) + float64(v.Y)*float64(o.Y) + float64(v.Z)*float64(o.Z)
-	return angle(dot, v.Length()*o.Length())
+	la, lb := v.Length(), o.Length()
+	cos := unitDot(
+		[]float64{float64(v.X), float64(v.Y), float64(v.Z)},
+		[]float64{float64(o.X), float64(o.Y), float64(o.Z)}, la, lb)
+	return angle(cos, la, lb)
 }
 
 // Project returns the projection of v onto o: the component of v that points along
@@ -201,10 +204,16 @@ func (v Vec3[T]) AngleTo(o Vec3[T]) float64 {
 func (v Vec3[T]) Project(o Vec3[T]) Vec3[T] {
 	ox, oy, oz := float64(o.X), float64(o.Y), float64(o.Z)
 	den := ox*ox + oy*oy + oz*oz
-	if den == 0 {
+	if den == 0 && o.IsZero() {
 		return Vec3[T]{}
 	}
-	k := (float64(v.X)*ox + float64(v.Y)*oy + float64(v.Z)*oz) / den
+	num := float64(v.X)*ox + float64(v.Y)*oy + float64(v.Z)*oz
+	k := num / den
+	if !directRatio(num, den) {
+		la, lb := v.Length(), o.Length()
+		k = projFallback(la, lb, unitDot(
+			[]float64{float64(v.X), float64(v.Y), float64(v.Z)}, []float64{ox, oy, oz}, la, lb))
+	}
 	return Vec3[T]{T(ox * k), T(oy * k), T(oz * k)}
 }
 

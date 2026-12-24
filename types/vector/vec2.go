@@ -169,8 +169,9 @@ func (v Vec2[T]) Round() Vec2[T] {
 // AngleTo returns the unsigned angle between v and o in radians, in [0, π]. It
 // returns 0 if either vector is zero. Use Cross for the direction of rotation.
 func (v Vec2[T]) AngleTo(o Vec2[T]) float64 {
-	dot := float64(v.X)*float64(o.X) + float64(v.Y)*float64(o.Y)
-	return angle(dot, v.Length()*o.Length())
+	la, lb := v.Length(), o.Length()
+	cos := unitDot([]float64{float64(v.X), float64(v.Y)}, []float64{float64(o.X), float64(o.Y)}, la, lb)
+	return angle(cos, la, lb)
 }
 
 // Project returns the projection of v onto o: the component of v that points along
@@ -178,10 +179,15 @@ func (v Vec2[T]) AngleTo(o Vec2[T]) float64 {
 func (v Vec2[T]) Project(o Vec2[T]) Vec2[T] {
 	ox, oy := float64(o.X), float64(o.Y)
 	den := ox*ox + oy*oy
-	if den == 0 {
+	if den == 0 && o.IsZero() {
 		return Vec2[T]{}
 	}
-	k := (float64(v.X)*ox + float64(v.Y)*oy) / den
+	num := float64(v.X)*ox + float64(v.Y)*oy
+	k := num / den
+	if !directRatio(num, den) {
+		la, lb := v.Length(), o.Length()
+		k = projFallback(la, lb, unitDot([]float64{float64(v.X), float64(v.Y)}, []float64{ox, oy}, la, lb))
+	}
 	return Vec2[T]{T(ox * k), T(oy * k)}
 }
 
