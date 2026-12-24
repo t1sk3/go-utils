@@ -1,0 +1,53 @@
+name: Tag
+
+# A pushed tag is permanent on the module proxy, so this cannot stop a bad release. It
+# reports one at once, so it can be retracted before anyone depends on it. See
+# RELEASING.md.
+on:
+  push:
+    tags: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The ancestry check needs the full history of main, not just the tag.
+          fetch-depth: 0
+
+      - name: Valid semantic version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # vMAJOR.MINOR.PATCH with an optional pre-release, as the go command accepts
+          # for a module version. Build metadata (+...) is not allowed.
+          semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(\.(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?$'
+          if ! printf '%s\n' "$TAG" | grep -qE "$semver"; then
+            echo "::error::Tag $TAG is not a valid module version such as v0.7.3. The go command ignores it."
+            exit 1
+          fi
+
+      - name: Tagged commit is on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          commit=$(git rev-parse "refs/tags/$TAG^{commit}")
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::Tag $TAG points at $commit, which is not on main. Tag only from main; see RELEASING.md for how to retract it."
+            exit 1
+          fi
+
+      - name: CHANGELOG has a section
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          escaped=$(printf '%s' "$TAG" | sed 's/\./\\./g')
+          if ! git show "refs/tags/$TAG:CHANGELOG.md" | grep -qE "^## (.* )?${escaped}( |$)"; then
+            echo "::error::CHANGELOG.md at $TAG has no '## $TAG' section."
+            exit 1
+          fi

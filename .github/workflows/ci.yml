@@ -113,3 +113,52 @@ jobs:
       # the standard library that the code calls.
       - name: Govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  # Informational only: this job always succeeds. It writes the exported API changes
+  # since the latest release to the job summary, so a reviewer can see whether a PR
+  # needs a minor version (incompatible changes) or a patch. apidiff runs with go run,
+  # so it never enters go.mod.
+  api:
+    name: API changes (informational)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base is a release tag, so the tags and their history are needed.
+          fetch-depth: 0
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: stable
+
+      - name: Compare with the latest release
+        env:
+          APIDIFF: golang.org/x/exp/cmd/apidiff@v0.0.0-20261221221335-b60be12c2001
+          MODULE: github.com/t1sk3/go-utils
+        run: |
+          summary() { printf '%s\n' "$@" >> "$GITHUB_STEP_SUMMARY"; }
+          base=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
+          if [ -z "$base" ]; then
+            summary "No release tag to compare with."
+            exit 0
+          fi
+          git worktree add --quiet --detach "$RUNNER_TEMP/base" "$base"
+          if ! (cd "$RUNNER_TEMP/base" && go run "$APIDIFF" -m -w "$RUNNER_TEMP/base.api" "$MODULE") ||
+             ! go run "$APIDIFF" -m -w "$RUNNER_TEMP/head.api" "$MODULE" ||
+             ! go run "$APIDIFF" -m "$RUNNER_TEMP/base.api" "$RUNNER_TEMP/head.api" > "$RUNNER_TEMP/report.txt"; then
+            echo "::warning::apidiff could not compare the API with $base."
+            summary "apidiff could not compare the API with $base; see the job log."
+            exit 0
+          fi
+          summary "## API changes since $base" ""
+          if [ -s "$RUNNER_TEMP/report.txt" ]; then
+            summary '```' "$(cat "$RUNNER_TEMP/report.txt")" '```'
+          else
+            summary "No changes to the exported API."
+          fi
+          if grep -q '^Incompatible changes:' "$RUNNER_TEMP/report.txt"; then
+            echo "::notice::Incompatible API changes since $base: the next release needs a minor version. See the job summary."
+            summary "" "**Incompatible changes**: release this in a new minor version (v0.Y+1.0), not a patch."
+          fi
+          cat "$RUNNER_TEMP/report.txt"
