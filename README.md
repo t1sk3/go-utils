@@ -3,26 +3,37 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/t1sk3/go-utils.svg)](https://pkg.go.dev/github.com/t1sk3/go-utils)
 [![CI](https://github.com/t1sk3/go-utils/actions/workflows/ci.yml/badge.svg)](https://github.com/t1sk3/go-utils/actions/workflows/ci.yml)
 
-Generic, dependency-free building blocks for Go: lazy streams, typed futures, a
-concurrent map with atomic compound updates, and the collections the standard library
-does not have, such as a deque, a priority queue, and sorted and insertion-ordered maps.
+Generic, dependency-free building blocks for Go: lazy streams, the collections the
+standard library does not have, such as a deque, a priority queue, and sorted and
+insertion-ordered maps, plus an optional value type, vectors, futures and a concurrent
+map.
 
-It is for application code that would otherwise grow the same helpers again and
-again, and for anyone who misses Java's streams and collections. Libraries can depend
-on the `types` packages alone, which import nothing from the rest of this module.
+They come as a few small modules, so you depend only on what you use. None of them
+imports anything outside the standard library and the other go-utils modules.
 
 > **Requires Go 1.27 or later.** The API is built on generic methods, which Go gained in
 > 1.27, so that pipelines such as `s.Filter(f).Map(g)` can change the element type and
 > still read left to right. There is no fallback for older toolchains.
 
+## Modules
+
+| Module | Packages | Depends on |
+|---|---|---|
+| [`github.com/t1sk3/go-utils`](https://pkg.go.dev/github.com/t1sk3/go-utils) | [`stream`](https://pkg.go.dev/github.com/t1sk3/go-utils/stream): lazy, chainable pipelines over slices, iterators and generators | core, collections |
+| [`github.com/t1sk3/go-utils/core`](core) | `optional`, `pair`, `constraints`: the value types and constraints the others share | nothing |
+| [`github.com/t1sk3/go-utils/collections`](collections) | `sorted`, `linked` (with `LRU`), `deque`, `pq`, `set` | core |
+| [`github.com/t1sk3/go-utils/geometry`](geometry) | `vector`: `VecN`, `Vec2` and `Vec3` | core |
+| [`github.com/t1sk3/go-utils/async`](async) | `future`, `concurrent`: futures and a concurrent map | core |
+
+Each module has its own README, CHANGELOG and version. A library that only needs
+`Optional` in its API can depend on `core` alone.
+
 ## Getting started
 
 ```bash
-go get github.com/t1sk3/go-utils
+go get github.com/t1sk3/go-utils            # stream
+go get github.com/t1sk3/go-utils/core       # optional, pair, constraints
 ```
-
-Everything is one module, and only the packages you import are compiled into your
-program.
 
 ```go
 import "github.com/t1sk3/go-utils/stream"
@@ -39,37 +50,7 @@ top := stream.FromMap(counts).
 	ToSlice()
 ```
 
-| Package | What it gives you |
-|---|---|
-| [`stream`](https://pkg.go.dev/github.com/t1sk3/go-utils/stream) | Lazy, chainable pipelines over slices, iterators and generators |
-| [`future`](https://pkg.go.dev/github.com/t1sk3/go-utils/future) | `Future[T]`, the typed result of work on another goroutine, with `All`, `Any` and `Then` |
-| [`concurrent`](https://pkg.go.dev/github.com/t1sk3/go-utils/concurrent) | `Map[K, V]`, a typed map with atomic `ComputeIfAbsent`, `Compute` and `Merge` |
-| [`optional`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/optional) | `Optional[T]`, a zero-allocation container for a value that may be absent |
-| [`set`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/set) | `Set[T]`, an unordered collection of distinct values |
-| [`deque`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque) | `Deque[T]`, a double-ended queue, also a FIFO queue or a stack |
-| [`pq`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq) | `Queue[T]`, a priority queue ordered by a comparator |
-| [`sorted`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted) | `Map[K, V]` and `Set[T]` in comparator order, with floor, ceiling and range queries |
-| [`linked`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked) | `Map[K, V]` and `Set[T]` in insertion order, and an `LRU` cache built on them |
-| [`pair`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair) | Two values of possibly different types |
-| [`vector`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector) | `VecN[T]` of any dimension, and `Vec2[T]` and `Vec3[T]` |
-| [`constraints`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/constraints) | `Integer`, `Number`, `Numeric` and friends for generic code |
-
-## When not to use this
-
-- **A plain loop is clear enough.** Most filtering and summing reads fine as a `for`
-  loop, and nobody has to learn an API to read it.
-- **Hot paths.** Every stage is a function call through a closure: a Filter → Map → Sum
-  pipeline is about 9× slower than the equivalent loop; see [Performance](#performance).
-  `Parallel` and `MapConcurrent` cost about half a microsecond per element.
-- **Code that must build with Go older than 1.27.**
-- **The standard library already covers it.** `slices` (`Sort`, `Index`, `Contains`,
-  `Collect`), `maps` (`Keys`, `Values`, `Clone`), `iter` for lazy sequences,
-  `container/heap` and `container/list`, and `sync.Map` for a read-mostly cache with
-  stable keys. Reach for this module when those get awkward, not before.
-
-## Packages
-
-### stream
+## stream
 
 Lazy pipelines: nothing runs until a terminal operation such as `ToSlice`, and `Limit`
 or `FindFirst` stop reading the source early, so infinite streams work. Operations that
@@ -94,195 +75,54 @@ cancels the context passed to the other calls and is returned.
 
 Reference: [`stream` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/stream)
 
-### future
+## When not to use this
 
-`Go` runs a function on a new goroutine and returns a `Future[T]` of its result, which
-can be read any number of times. `Then` chains a step, `All` waits for every future and
-fails fast, and `Any` returns the first success. A panic becomes a `*future.PanicError`.
+- **A plain loop is clear enough.** Most filtering and summing reads fine as a `for`
+  loop, and nobody has to learn an API to read it.
+- **Hot paths.** Every stage is a function call through a closure: a Filter → Map → Sum
+  pipeline is about 9× slower than the equivalent loop; see [Performance](#performance).
+  `Parallel` and `MapConcurrent` cost about half a microsecond per element.
+- **Code that must build with Go older than 1.27.**
+- **The standard library already covers it.** `slices` (`Sort`, `Index`, `Contains`,
+  `Collect`), `maps` (`Keys`, `Values`, `Clone`), `iter` for lazy sequences,
+  `container/heap` and `container/list`, and `sync.Map` for a read-mostly cache with
+  stable keys. Reach for these modules when those get awkward, not before.
 
-```go
-user := future.Go(func() (User, error) { return fetchUser(ctx, id) })
-orders := future.Go(func() ([]Order, error) { return fetchOrders(ctx, id) })
+## Migrating from v0.8.0
 
-u, err := user.Get(ctx)
-if err != nil {
-	return err
-}
-o, err := orders.Get(ctx)
-```
+go-utils v0.9.0 moves every package except `stream` into the modules above. Only the
+import paths change; the API is that of v0.8.0 minus the removals below. Update the
+imports, then run `go get` for each module you now import and `go mod tidy`.
 
-**Caveat:** cancelling the context passed to `Get`, `All` or `Any` stops the wait, not
-the work. To cancel the work, have the function watch a context of its own, as above.
+| Old import path (v0.8.0) | New import path |
+|---|---|
+| `github.com/t1sk3/go-utils/stream` | unchanged |
+| `github.com/t1sk3/go-utils/types/optional` | `github.com/t1sk3/go-utils/core/optional` |
+| `github.com/t1sk3/go-utils/types/pair` | `github.com/t1sk3/go-utils/core/pair` |
+| `github.com/t1sk3/go-utils/types/constraints` | `github.com/t1sk3/go-utils/core/constraints` |
+| `github.com/t1sk3/go-utils/types/sorted` | `github.com/t1sk3/go-utils/collections/sorted` |
+| `github.com/t1sk3/go-utils/types/linked` | `github.com/t1sk3/go-utils/collections/linked` |
+| `github.com/t1sk3/go-utils/types/deque` | `github.com/t1sk3/go-utils/collections/deque` |
+| `github.com/t1sk3/go-utils/types/pq` | `github.com/t1sk3/go-utils/collections/pq` |
+| `github.com/t1sk3/go-utils/types/set` | `github.com/t1sk3/go-utils/collections/set` |
+| `github.com/t1sk3/go-utils/types/vector` | `github.com/t1sk3/go-utils/geometry/vector` |
+| `github.com/t1sk3/go-utils/future` | `github.com/t1sk3/go-utils/async/future` |
+| `github.com/t1sk3/go-utils/concurrent` | `github.com/t1sk3/go-utils/async/concurrent` |
 
-Reference: [`future` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/future)
+Removed, and what to use instead:
 
-### concurrent
+| Removed | Use instead |
+|---|---|
+| `types/triple` | a named struct, or a `pair.Pair` holding a `Pair` |
+| `optional.Optional.Get` (deprecated in v0.8.0) | `OrZero`, which behaves the same; `Value` or `MustGet` to tell absent from zero |
 
-`Map[K, V]` is safe for concurrent use and makes compound updates atomic:
-`ComputeIfAbsent`, `Compute`, `Merge` and `PutIfAbsent`.
+Packages that only ever existed on main after v0.8.0 (`result`, `bimap`, `multimap`,
+`ring`, `concurrent.ShardedMap` and `Set`, `future.Promise` and `Pool`, `vector.Vec4`
+and others) were never released and are gone; see [CHANGELOG.md](CHANGELOG.md).
 
-```go
-var lengths concurrent.Map[string, int] // the zero value is ready to use
-n := lengths.ComputeIfAbsent(word, func(w string) int { return utf8.RuneCountInString(w) })
-hits.Merge(path, 1, func(a, b int) int { return a + b })
-```
-
-**Caveat:** the function runs while the whole map is write-locked: while a
-`ComputeIfAbsent` function runs for 300 ms, a `Get` of an unrelated key waits 300 ms. Keep it cheap; for slow loads, compute outside the map and store the result with
-`PutIfAbsent`. One lock guards the whole map, so prefer `sync.Map` for read-mostly
-maps that need no compound updates.
-
-Reference: [`concurrent` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/concurrent)
-
-### optional
-
-`Optional[T]` is a plain value that never allocates. It marshals to JSON as its value
-or `null`, and scans nullable database columns.
-
-```go
-port := optional.OfOk(os.LookupEnv("PORT")).OrElse("8080")
-name := findUser(id).Map(User.Name).OrElse("anonymous")
-u, err := findUser(id).OrElseErr(ErrNotFound)
-```
-
-**Caveat:** `Value() (T, bool)` rules out `driver.Valuer`, so write one to a database
-with `opt.SQL()` or declare the field as `optional.Null[T]`.
-
-Reference: [`optional` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/optional)
-
-### set
-
-`Set[T]` is an unordered set with `Union`, `Intersection`, `Difference` and friends,
-and its zero value is ready to use.
-
-```go
-var seen set.Set[string] // the zero value is ready to use
-seen.Add("a", "b")
-missing := required.Difference(granted)
-```
-
-**Caveat:** `Set` is a value type that refers to shared storage, like a map: copying a
-non-empty `Set` gives a second handle to the same elements, so use `Clone` for an
-independent copy. Copies of an empty zero-value `Set` do not share, because the first
-`Add` allocates the storage. NaN and other values not equal to themselves cannot be
-found or removed one by one.
-
-Reference: [`set` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/set)
-
-### deque
-
-`Deque[T]` is a ring buffer with amortised constant-time pushes and pops at both ends.
-
-```go
-var q deque.Deque[Job] // the zero value is ready to use
-q.PushBack(a, b)
-next, ok := q.PopFront().Value() // FIFO; use PopBack for a stack
-```
-
-**Caveat:** a `Deque` must not be copied after first use, so share it through a
-pointer. It is not safe for concurrent use.
-
-Reference: [`deque` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque)
-
-### pq
-
-`Queue[T]` is a binary heap ordered by a comparator, so `cmp.Compare` gives a min-heap.
-
-```go
-tasks := pq.New(func(a, b Task) int { return a.Deadline.Compare(b.Deadline) })
-tasks.Push(t1, t2)
-next, ok := tasks.Pop().Value() // the earliest deadline
-```
-
-**Caveat:** elements that compare equal come out in no particular order; break ties
-in the comparator if order matters.
-
-Reference: [`pq` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq)
-
-### sorted
-
-`Map[K, V]` and `Set[T]` keep their contents in comparator order in an AVL tree, with
-`Floor`, `Ceiling`, `Lower`, `Higher` and `Range` in logarithmic time.
-
-```go
-prices := sorted.NewMap[time.Time, float64](time.Time.Compare)
-prices.Put(t, 9.99)
-latest := prices.Floor(now) // the most recent price at or before now
-```
-
-**Caveat:** create them with a constructor, as the zero value has no comparator.
-`NewOrderedMap` only works for `cmp.Ordered` keys, which `time.Time` is not.
-
-Reference: [`sorted` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted)
-
-### linked
-
-`Map[K, V]` and `Set[T]` are hash-based and iterate in insertion order, with
-constant-time `MoveToBack` and `PopFirst`, which is what an LRU cache needs.
-
-```go
-cache := linked.NewMap[string, Page]()
-if page, ok := cache.Get(key).Value(); ok {
-	cache.MoveToBack(key) // most recently used
-	return page
-}
-cache.Put(key, load(key))
-if cache.Len() > limit {
-	cache.PopFirst() // least recently used
-}
-```
-
-`linked.NewLRU[string, Page](limit)` packages this up, with an `OnEvict` callback. A
-`Map` also encodes to JSON as an object that keeps its key order.
-
-**Caveat:** not safe for concurrent use; guard a shared cache with a mutex.
-
-Reference: [`linked` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked)
-
-### pair
-
-`pair.Pair[A, B]` holds two values. `Pair` is what
-`Zip`, `Enumerate` and `FromMap` produce.
-
-```go
-name, age := pair.Of("Ada", 36).Unpack()
-```
-
-**Caveat:** the fields are named `First` and `Second`; for anything that lives
-longer than an expression, a named struct reads better.
-
-Reference: [`pair` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair)
-
-### vector
-
-`VecN[T]` of any dimension, and `Vec2[T]` and `Vec3[T]` with `X`, `Y` and `Z`
-fields, over any integer or float type.
-
-```go
-pos := vector.Of2(1.0, 2.0) // Vec2[float64]{X: 1, Y: 2}
-pos = pos.Add(vel.Scale(dt))
-normal := a.Sub(b).Cross(c.Sub(b)).Normalize() // Vec3
-```
-
-**Caveat:** arithmetic stays in `T`, but results such as `Normalize` are computed in
-`float64` and converted back, which truncates for integer vectors; convert those first
-with `Convert2`, `Convert3`, `Convert4` or `Convert`. Combining `VecN`s of different dimensions
-panics.
-
-Reference: [`vector` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector)
-
-### constraints
-
-Type constraints that use `~`, so named types such as `time.Duration` satisfy them.
-
-```go
-func Clamp[T constraints.Number](v, lo, hi T) T { return max(lo, min(v, hi)) }
-```
-
-**Caveat:** `cmp.Ordered` is often what you want instead. `Number` leaves out strings,
-and `Numeric` includes complex numbers, which cannot be ordered.
-
-Reference: [`constraints` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/constraints)
+`stream` returns and accepts the types from `core` and `collections`, so a program that
+uses `stream` together with `optional`, `pair` or `set` must import those from their new
+paths too: `types/optional.Optional` and `core/optional.Optional` are different types.
 
 ## Performance
 
@@ -325,12 +165,13 @@ only from a few microseconds of work per element.
 
 ## Stability
 
-The module is at v0. Minor releases (v0.8.0) may break the API, and every break is
-listed in [CHANGELOG.md](CHANGELOG.md) with how to adapt. Patch releases contain only
-compatible fixes. v0.6.1, v0.6.2 and v0.7.1 broke that rule, and v0.7.0 is retracted;
-the changelog explains both. Every pull request reports its API changes against the
-latest release, and releases follow [RELEASING.md](RELEASING.md). To report a security
-problem, see [SECURITY.md](SECURITY.md).
+Every module is at v0. Minor releases may break the API, and every break is listed in
+that module's CHANGELOG with how to adapt. Patch releases contain only compatible fixes.
+For the root module, v0.6.1, v0.6.2 and v0.7.1 broke that rule, and v0.7.0 is
+retracted; [CHANGELOG.md](CHANGELOG.md) explains both. Every pull request reports its
+API changes against each module's latest release, and releases follow
+[RELEASING.md](RELEASING.md). To report a security problem, see
+[SECURITY.md](SECURITY.md).
 
 Upgrading from a version before v0.5.1, when `types` was a separate module? Remove it
 with `go get github.com/t1sk3/go-utils/types@none` to avoid "ambiguous import" errors.

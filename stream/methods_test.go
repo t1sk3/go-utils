@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/t1sk3/go-utils/types/pair"
+	"github.com/t1sk3/go-utils/core/pair"
 )
 
 func TestMapMethodChangesType(t *testing.T) {

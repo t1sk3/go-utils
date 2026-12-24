@@ -1,43 +1,53 @@
 # Changelog
 
-Notable changes to this module. Versions follow [semantic versioning](https://semver.org).
+Notable changes to the root module, `github.com/t1sk3/go-utils`. The nested modules
+`core`, `collections`, `geometry` and `async` have their own CHANGELOG.md. Versions follow [semantic versioning](https://semver.org).
 The module is at v0, so minor releases may break the API. Patch releases are meant to
 be compatible, but v0.6.1, v0.6.2 and v0.7.1 were not; their sections say what broke.
 v0.7.0 is retracted.
 
 ## Unreleased
 
-### Added
+## v0.9.0 (2026-12-24)
 
-- `linked`: `LRU`, a fixed-capacity cache with an eviction callback, and JSON encoding
-  for `Map` (an object that keeps its key order) and `Set` (an array). Ported from
-  v0.7.0, with fixes: a struct holding a `Map` or `Set` by value encoded it as `{}`; a
-  key such as `"null"` or `" 1"` decoded into an integer key instead of failing; and a
-  failed decode left the `Map` half replaced.
-- `optional`: `Field`, `FieldOf` and `NullField` tell a JSON field that was left out from
-  one that was null, for partial updates. Ported from v0.7.0.
+go-utils is now several modules. This root module keeps only `stream`; every other
+package moved to a new module and import path, and the root module stops providing
+them. See the migration table in [README.md](README.md#migrating-from-v080).
+
+### Changed
+
+- **Breaking:** the packages moved:
+  - `types/optional`, `types/pair` and `types/constraints` to
+    `github.com/t1sk3/go-utils/core` v0.1.0;
+  - `types/sorted`, `types/linked`, `types/deque`, `types/pq` and `types/set` to
+    `github.com/t1sk3/go-utils/collections` v0.1.0;
+  - `types/vector` to `github.com/t1sk3/go-utils/geometry` v0.1.0;
+  - `future` and `concurrent` to `github.com/t1sk3/go-utils/async` v0.1.0.
+
+  Change the import paths, `go get` the modules you use and run `go mod tidy`.
+- **Breaking:** `stream` now uses the types from `core` and `collections`, such as
+  `core/optional.Optional`, `core/pair.Pair` and `collections/set.Set`. Code that
+  passes these between `stream` and its own code must import them from the new paths.
+- The root module requires `core` and `collections`. It no longer contains `future`,
+  `concurrent` or `vector`, so programs that use only `stream` no longer download them.
 
 ### Removed
 
+- `types/triple`. Use a named struct, or a `pair.Pair` holding a `Pair`.
 - `optional.Optional.Get`, deprecated since v0.8.0. Use `OrZero`, which behaves the
   same.
-- `types/triple`: removed with no replacement in this module. Use `pair.Pair` with a
-  nested `Pair`, or better, a named struct.
 
-### Fixed
-
-- `vector`: `AngleTo` and `Project` returned NaN for vectors with components larger
-  than about 1e154, because the dot product overflowed, and `Project` returned the zero
-  vector when projecting onto a vector smaller than about 1e-154, because o·o
-  underflowed. Ordinary inputs give bit-for-bit the same results as before.
+The modules' own CHANGELOGs list what changed in each package since v0.8.0, such as
+`linked.LRU`, `optional.Field` and a `vector` overflow fix. Packages and functions that
+were added to main after v0.8.0 and removed before this release (`result`, `bimap`,
+`multimap`, `ring`, `trie`, `concurrent.ShardedMap` and `Set`, `future.Promise` and
+`Pool`, `vector.Vec4` and many smaller additions) were never released.
 
 ### Documentation
 
-- `optional`, `pair`, `vector`, `concurrent` and `future` now state their zero value,
-  copy and concurrency behaviour, and `concurrent.Map` and `vector` their NaN behaviour.
-  CONTRIBUTING.md records the API conventions.
-- Each package section of the README ends with a link to that package's reference on
-  pkg.go.dev.
+- The README is an overview of the modules, with a migration table. Each module has its
+  own README, with compiled Go snippets, and CHANGELOG.
+- CONTRIBUTING.md records the API conventions the packages share.
 
 ## v0.8.0 (2026-12-24)
 

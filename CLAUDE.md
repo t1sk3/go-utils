@@ -1,8 +1,17 @@
 # go-utils
 
-Generic, dependency-free Go 1.27 utilities: `stream`, `future`, `concurrent`, and the
-collections under `types/`. One module, standard library only. The API uses generic
-methods, so Go 1.27 is the minimum.
+Generic, dependency-free Go 1.27 utilities in five modules, standard library only:
+
+- root `github.com/t1sk3/go-utils`: `stream` (requires core, collections)
+- `core`: `optional`, `pair`, `constraints` (requires nothing)
+- `collections`: `sorted`, `linked`, `deque`, `pq`, `set` (requires core)
+- `geometry`: `vector` (requires core)
+- `async`: `future`, `concurrent` (requires core)
+
+A module can only require published versions of the others, so a change across modules
+is released in dependency order; see RELEASING.md. Never create a module at `/types` or
+`/stream`: reusing an old package path causes "ambiguous import" errors. The API uses
+generic methods, so Go 1.27 is the minimum.
 
 ## Commands
 
@@ -29,15 +38,16 @@ scripts/release-check.sh vX.Y.Z | core/vX.Y.Z          # before proposing a tag
 - Never skip, delete or weaken a test or CI check to get to green.
 - No third-party dependencies, no `replace` directives, no committed `go.work`, and no
   module beyond those `scripts/check-modules.sh` allows.
-- Bug fixes start with a failing test. User-visible changes update `CHANGELOG.md` under
-  `## Unreleased` in the same pull request.
+- Bug fixes start with a failing test. User-visible changes update the module's own
+  `CHANGELOG.md` under `## Unreleased` in the same pull request.
 - Verify before you claim: run the command, and report what it printed.
-- README Go snippets are compiled from `internal/readme/snippets_test.go`; change both.
+- Each module's README Go snippets are compiled from its
+  `internal/readme/snippets_test.go`; change both.
 - Doc comments state the zero value, copy semantics, nil handling, panics, concurrency
   safety, ordering and complexity where they matter.
 
 ## Scope
 
-Do not add packages or features unless asked. A new package needs a real use case, a
+Do not add packages, modules or features unless asked. A new package needs a real use case, a
 reason the standard library is not enough, and an argument for maintaining it here; see
 CONTRIBUTING.md.

@@ -4,7 +4,7 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/t1sk3/go-utils/types/pair"
+	"github.com/t1sk3/go-utils/core/pair"
 )
 
 // This file holds the Stream methods that introduce a type parameter of their own,

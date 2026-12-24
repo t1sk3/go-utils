@@ -4,8 +4,8 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/t1sk3/go-utils/types/constraints"
-	"github.com/t1sk3/go-utils/types/set"
+	"github.com/t1sk3/go-utils/collections/set"
+	"github.com/t1sk3/go-utils/core/constraints"
 )
 
 // This file holds ready-made predicates for Filter, TakeWhile, DropWhile,

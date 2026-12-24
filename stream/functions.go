@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/t1sk3/go-utils/types/constraints"
-	"github.com/t1sk3/go-utils/types/optional"
-	"github.com/t1sk3/go-utils/types/pair"
-	"github.com/t1sk3/go-utils/types/set"
+	"github.com/t1sk3/go-utils/collections/set"
+	"github.com/t1sk3/go-utils/core/constraints"
+	"github.com/t1sk3/go-utils/core/optional"
+	"github.com/t1sk3/go-utils/core/pair"
 )
 
 // This file holds the operations that cannot be methods on Stream, because they
