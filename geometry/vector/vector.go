@@ -1,0 +1,453 @@
+// Package vector provides Euclidean vectors over any real number type: VecN, a vector
+// of any dimension, and Vec2 and Vec3, fixed-size vectors with X, Y and Z fields.
+//
+// All three are value types. Every operation returns a new vector and leaves its
+// receiver unchanged, so vectors can be shared freely. Vec2 and Vec3 are small
+// comparable structs that never allocate and can be used as map keys; VecN is a
+// slice, so it can be indexed, ranged over and passed to the slices package.
+//
+// The element type T can be any integer or floating-point type. Arithmetic (Add, Sub,
+// Scale, Dot, Cross, ...) stays in T. Operations that are only defined over the reals
+// (Length, Distance, AngleTo, ...) return float64, and operations that produce a
+// vector from a real-valued computation (Normalize, Lerp, Project, Rotate, ...)
+// convert the result back to T, which truncates toward zero for integer types. To
+// work with an integer vector in floating point, convert it first:
+//
+//	grid := vector.Of2(3, 4)                           // Vec2[int]
+//	dir := vector.Convert2[float64](grid).Normalize()  // (0.6, 0.8)
+//
+// Go has no subtyping, so Vec2 and Vec3 are separate types rather than kinds of VecN.
+// They have the same methods, and convert to and from VecN with ToN, ToVec2 and ToVec3.
+//
+// The zero Vec2 and Vec3 are the zero vector. A nil VecN is a vector of dimension 0.
+// Vec2 and Vec3 can be read from several goroutines at once; so can a VecN, but
+// writing to its elements, like writing to any slice, needs exclusive access.
+// Components follow IEEE 754: a NaN component makes Length, Distance and AngleTo NaN,
+// and ApproxEqual false.
+//
+// Operations that combine two VecN values panic if their dimensions differ.
+// Dividing integer vectors by zero panics, as it does for plain integers.
+package vector
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+
+	"github.com/t1sk3/go-utils/core/constraints"
+)
+
+// VecN is a vector of any dimension. Its dimension is its length.
+//
+// Methods that combine two vectors panic if their dimensions differ. A nil VecN is
+// the zero-dimensional vector.
+//
+// Like any slice, a copied VecN shares its elements: assigning v[i] is seen through
+// every copy. The methods never write to their receiver or argument; use Clone for a
+// copy you can change independently.
+type VecN[T constraints.Number] []T
+
+// Of returns a vector with the given components. It copies them, so changing the
+// slice passed as xs... does not change the vector.
+func Of[T constraints.Number](xs ...T) VecN[T] {
+	return VecN[T](slices.Clone(xs))
+}
+
+// Zero returns the n-dimensional zero vector.
+func Zero[T constraints.Number](n int) VecN[T] {
+	return make(VecN[T], n)
+}
+
+// Fill returns an n-dimensional vector with every component set to x.
+func Fill[T constraints.Number](n int, x T) VecN[T] {
+	v := make(VecN[T], n)
+	for i := range v {
+		v[i] = x
+	}
+	return v
+}
+
+// Unit returns the n-dimensional standard basis vector e_i: 1 at index i and 0
+// elsewhere. It panics unless 0 <= i < n.
+func Unit[T constraints.Number](n, i int) VecN[T] {
+	v := make(VecN[T], n)
+	v[i] = 1
+	return v
+}
+
+// Convert returns v with each component converted to U.
+func Convert[U, T constraints.Number](v VecN[T]) VecN[U] {
+	if v == nil {
+		return nil
+	}
+	out := make(VecN[U], len(v))
+	for i, x := range v {
+		out[i] = U(x)
+	}
+	return out
+}
+
+// Dim returns the number of components.
+func (v VecN[T]) Dim() int { return len(v) }
+
+// Clone returns a copy of v that does not share storage with it.
+func (v VecN[T]) Clone() VecN[T] { return slices.Clone(v) }
+
+// Add returns v + o.
+func (v VecN[T]) Add(o VecN[T]) VecN[T] {
+	return v.zip(o, func(a, b T) T { return a + b })
+}
+
+// Sub returns v - o.
+func (v VecN[T]) Sub(o VecN[T]) VecN[T] {
+	return v.zip(o, func(a, b T) T { return a - b })
+}
+
+// Mul returns the component-wise (Hadamard) product of v and o.
+func (v VecN[T]) Mul(o VecN[T]) VecN[T] {
+	return v.zip(o, func(a, b T) T { return a * b })
+}
+
+// Div returns the component-wise quotient of v and o.
+func (v VecN[T]) Div(o VecN[T]) VecN[T] {
+	return v.zip(o, func(a, b T) T { return a / b })
+}
+
+// Scale returns v multiplied by the scalar s.
+func (v VecN[T]) Scale(s T) VecN[T] {
+	return v.mapc(func(a T) T { return a * s })
+}
+
+// DivScalar returns v divided by the scalar s.
+func (v VecN[T]) DivScalar(s T) VecN[T] {
+	return v.mapc(func(a T) T { return a / s })
+}
+
+// Neg returns -v. For unsigned T the components wrap around, as unary minus does.
+func (v VecN[T]) Neg() VecN[T] {
+	return v.mapc(func(a T) T { return -a })
+}
+
+// Abs returns v with every component replaced by its absolute value. The smallest
+// value of a signed integer type has no positive counterpart and stays as it is, as
+// with unary minus.
+func (v VecN[T]) Abs() VecN[T] {
+	return v.mapc(abs[T])
+}
+
+// Min returns the component-wise minimum of v and o.
+func (v VecN[T]) Min(o VecN[T]) VecN[T] {
+	return v.zip(o, func(a, b T) T { return min(a, b) })
+}
+
+// Max returns the component-wise maximum of v and o.
+func (v VecN[T]) Max(o VecN[T]) VecN[T] {
+	return v.zip(o, func(a, b T) T { return max(a, b) })
+}
+
+// Clamp returns v with every component limited to the range given by the matching
+// components of lo and hi.
+func (v VecN[T]) Clamp(lo, hi VecN[T]) VecN[T] {
+	return v.Max(lo).Min(hi)
+}
+
+// Sum returns the sum of the components.
+func (v VecN[T]) Sum() T {
+	var s T
+	for _, x := range v {
+		s += x
+	}
+	return s
+}
+
+// Dot returns the dot product of v and o.
+func (v VecN[T]) Dot(o VecN[T]) T {
+	mustMatch(len(v), len(o))
+	var s T
+	for i := range v {
+		s += v[i] * o[i]
+	}
+	return s
+}
+
+// LengthSquared returns the squared Euclidean length of v, v·v. It avoids the square
+// root of Length and stays in T, so it suits comparing lengths.
+func (v VecN[T]) LengthSquared() T { return v.Dot(v) }
+
+// Length returns the Euclidean length (magnitude) of v.
+func (v VecN[T]) Length() float64 {
+	var n norm
+	for _, x := range v {
+		n.add(float64(x))
+	}
+	return n.value()
+}
+
+// DistanceSquared returns the squared Euclidean distance between v and o.
+func (v VecN[T]) DistanceSquared(o VecN[T]) T {
+	mustMatch(len(v), len(o))
+	var s T
+	for i := range v {
+		d := v[i] - o[i]
+		s += d * d
+	}
+	return s
+}
+
+// Distance returns the Euclidean distance between v and o.
+func (v VecN[T]) Distance(o VecN[T]) float64 {
+	mustMatch(len(v), len(o))
+	var n norm
+	for i := range v {
+		n.add(float64(v[i]) - float64(o[i]))
+	}
+	return n.value()
+}
+
+// Normalize returns the unit vector pointing in the same direction as v. The zero
+// vector has no direction, so it is returned unchanged.
+func (v VecN[T]) Normalize() VecN[T] {
+	l := v.Length()
+	if l == 0 {
+		return v.Clone()
+	}
+	return v.mapc(func(a T) T { return T(float64(a) / l) })
+}
+
+// Lerp returns the linear interpolation between v (at t = 0) and o (at t = 1).
+// Values of t outside [0, 1] extrapolate.
+func (v VecN[T]) Lerp(o VecN[T], t float64) VecN[T] {
+	return v.zip(o, func(a, b T) T { return lerp(a, b, t) })
+}
+
+// AngleTo returns the angle between v and o in radians, in [0, π]. It returns 0 if
+// either vector is zero.
+func (v VecN[T]) AngleTo(o VecN[T]) float64 {
+	mustMatch(len(v), len(o))
+	la, lb := v.Length(), o.Length()
+	var cos float64
+	if la != 0 && lb != 0 {
+		for i := range v {
+			cos += (float64(v[i]) / la) * (float64(o[i]) / lb)
+		}
+	}
+	return angle(cos, la, lb)
+}
+
+// Project returns the projection of v onto o: the component of v that points along
+// o. Projecting onto the zero vector gives the zero vector.
+func (v VecN[T]) Project(o VecN[T]) VecN[T] {
+	mustMatch(len(v), len(o))
+	var num, den float64
+	for i := range v {
+		num += float64(v[i]) * float64(o[i])
+		den += float64(o[i]) * float64(o[i])
+	}
+	if den == 0 && o.IsZero() {
+		return Zero[T](len(v))
+	}
+	k := num / den
+	if !directRatio(num, den) {
+		la, lb := v.Length(), o.Length()
+		var cos float64
+		if la != 0 && lb != 0 {
+			for i := range v {
+				cos += (float64(v[i]) / la) * (float64(o[i]) / lb)
+			}
+		}
+		k = projFallback(la, lb, cos)
+	}
+	return o.mapc(func(a T) T { return T(float64(a) * k) })
+}
+
+// Reflect returns v reflected off a surface with normal n, v - 2(v·n)n. The normal
+// must have unit length.
+func (v VecN[T]) Reflect(n VecN[T]) VecN[T] {
+	return v.Sub(n.Scale(2 * v.Dot(n)))
+}
+
+// IsZero reports whether every component is zero.
+func (v VecN[T]) IsZero() bool {
+	for _, x := range v {
+		if x != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// Equal reports whether v and o have the same dimension and components.
+func (v VecN[T]) Equal(o VecN[T]) bool { return slices.Equal(v, o) }
+
+// ApproxEqual reports whether v and o have the same dimension and every pair of
+// components differs by at most eps.
+func (v VecN[T]) ApproxEqual(o VecN[T], eps float64) bool {
+	if len(v) != len(o) {
+		return false
+	}
+	for i := range v {
+		if !approx(v[i], o[i], eps) {
+			return false
+		}
+	}
+	return true
+}
+
+// ToVec2 returns v as a Vec2. It panics unless v has dimension 2.
+func (v VecN[T]) ToVec2() Vec2[T] {
+	mustMatch(len(v), 2)
+	return Vec2[T]{v[0], v[1]}
+}
+
+// ToVec3 returns v as a Vec3. It panics unless v has dimension 3.
+func (v VecN[T]) ToVec3() Vec3[T] {
+	mustMatch(len(v), 3)
+	return Vec3[T]{v[0], v[1], v[2]}
+}
+
+// String formats v as "(x1, x2, ..., xn)".
+func (v VecN[T]) String() string {
+	var b strings.Builder
+	b.WriteByte('(')
+	for i, x := range v {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		fmt.Fprint(&b, x)
+	}
+	b.WriteByte(')')
+	return b.String()
+}
+
+func (v VecN[T]) mapc(f func(T) T) VecN[T] {
+	if v == nil {
+		return nil
+	}
+	out := make(VecN[T], len(v))
+	for i, x := range v {
+		out[i] = f(x)
+	}
+	return out
+}
+
+func (v VecN[T]) zip(o VecN[T], f func(a, b T) T) VecN[T] {
+	mustMatch(len(v), len(o))
+	if v == nil {
+		return nil
+	}
+	out := make(VecN[T], len(v))
+	for i := range v {
+		out[i] = f(v[i], o[i])
+	}
+	return out
+}
+
+func mustMatch(a, b int) {
+	if a != b {
+		panic(fmt.Sprintf("vector: dimension mismatch: %d != %d", a, b))
+	}
+}
+
+// norm accumulates a Euclidean length the way math.Hypot does for two components:
+// it keeps the largest magnitude seen as a scale and sums the squares of the scaled
+// components, so squaring cannot overflow to +Inf or underflow to 0 while the length
+// itself is representable.
+//
+// Like math.Hypot, an infinite component makes the length +Inf even if another
+// component is NaN; otherwise a NaN component makes it NaN.
+type norm struct {
+	scale, sum float64
+	inf        bool
+}
+
+func (n *norm) add(x float64) {
+	x = math.Abs(x)
+	switch {
+	case math.IsInf(x, 1):
+		// Kept apart from scale: dividing one infinity by another would give NaN.
+		n.inf = true
+	case x == 0:
+	case math.IsNaN(x) || math.IsNaN(n.scale):
+		n.scale = math.NaN()
+	case x > n.scale:
+		r := n.scale / x
+		n.sum = 1 + n.sum*r*r
+		n.scale = x
+	default:
+		r := x / n.scale
+		n.sum += r * r
+	}
+}
+
+func (n *norm) value() float64 {
+	if n.inf {
+		return math.Inf(1)
+	}
+	return n.scale * math.Sqrt(n.sum)
+}
+
+// hypot3 returns the length of (x, y, z) without the overflow and underflow that
+// squaring the components directly would cause.
+func hypot3(x, y, z float64) float64 {
+	return math.Hypot(math.Hypot(x, y), z)
+}
+
+func abs[T constraints.Number](x T) T {
+	if x < 0 {
+		return -x
+	}
+	return x
+}
+
+func lerp[T constraints.Number](a, b T, t float64) T {
+	fa := float64(a)
+	return T(fa + (float64(b)-fa)*t)
+}
+
+func approx[T constraints.Number](a, b T, eps float64) bool {
+	return math.Abs(float64(a)-float64(b)) <= eps
+}
+
+// directRatio reports whether num/den, with num = v·o and den = o·o computed directly,
+// gives the projection factor accurately: neither may have overflowed or lost
+// precision to underflow. Project uses that exact formula whenever it can, which keeps
+// integer projections from truncating 2 to 1.999..., and otherwise projFallback.
+func directRatio(num, den float64) bool {
+	const lo, hi = 0x1p-900, 0x1p900
+	a := math.Abs(num)
+	return (a == 0 || lo <= a && a <= hi) && lo <= den && den <= hi
+}
+
+// projFallback returns the projection factor from the lengths la and lb and the cosine
+// of the angle (see unitDot), which stays accurate at any scale. It is 0 if lb is 0.
+func projFallback(la, lb, cos float64) float64 {
+	if lb == 0 {
+		return 0
+	}
+	return la / lb * cos
+}
+
+// angle returns the angle between two vectors with lengths la and lb whose cosine is
+// cos (see unitDot), clamped against rounding error, or 0 when either length is 0.
+func angle(cos, la, lb float64) float64 {
+	if la == 0 || lb == 0 {
+		return 0
+	}
+	return math.Acos(max(-1, min(1, cos)))
+}
+
+// unitDot returns the dot product of a/la and b/lb, the cosine of the angle between
+// two vectors with components a and b and lengths la and lb. Dividing each component
+// first keeps it from overflowing, as a·b would for components near 1e155. It returns
+// 0 if either length is 0.
+func unitDot(a, b []float64, la, lb float64) float64 {
+	if la == 0 || lb == 0 {
+		return 0
+	}
+	var cos float64
+	for i := range a {
+		cos += (a[i] / la) * (b[i] / lb)
+	}
+	return cos
+}
