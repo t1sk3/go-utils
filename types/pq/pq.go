@@ -2,7 +2,9 @@
 //
 // It is the counterpart of Java's PriorityQueue and a typed alternative to
 // container/heap. The element that orders first by the comparator comes out first, so
-// cmp.Compare gives a min-heap. Push and Pop take logarithmic time.
+// cmp.Compare gives a min-heap, and a reversed comparator, such as stream.Reversed of
+// it, a max-heap. Push and Pop take logarithmic time, Peek constant time, and New
+// heapifies its initial values in linear time. Drain pops in priority order.
 //
 //	tasks := pq.New(func(a, b Task) int { return cmp.Compare(a.Deadline, b.Deadline) })
 //	tasks.Push(t1, t2)

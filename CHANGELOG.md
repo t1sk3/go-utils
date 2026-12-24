@@ -16,6 +16,13 @@ v0.7.0 is retracted.
   stood in for loop bodies, and the `pq` example compared deadlines with `cmp.Compare`,
   which a `time.Time` does not support. The `future` examples overwrote the first error
   without checking it; they now return it.
+- The README is now an overview: what the module is for, a "When not to use this"
+  section, one short section per package with its main caveat, and the stability
+  policy. The detail it dropped moved into the package documentation, including the
+  `stream` API overview. The README's examples no longer ignore errors, `MapConcurrent`
+  is shown with a function that cannot fail, and `concurrent.Map` now documents that
+  the function passed to `ComputeIfAbsent`, `Compute` or `Merge` blocks every other
+  operation on the map, including `Get` of an unrelated key.
 
 ## v0.7.3 (2026-12-24)
 

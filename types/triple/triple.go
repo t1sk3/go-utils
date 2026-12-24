@@ -3,7 +3,7 @@
 //
 // Triple is the three-value counterpart of [github.com/t1sk3/go-utils/types/pair.Pair]:
 // it carries three related results through generic code that only has room for one
-// type parameter.
+// type parameter. Unpack gives all three values back, and Reverse flips their order.
 package triple
 
 import "fmt"

@@ -3,248 +3,100 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/t1sk3/go-utils.svg)](https://pkg.go.dev/github.com/t1sk3/go-utils)
 [![CI](https://github.com/t1sk3/go-utils/actions/workflows/ci.yml/badge.svg)](https://github.com/t1sk3/go-utils/actions/workflows/ci.yml)
 
-Small, dependency-free generic utilities.
+Generic, dependency-free building blocks for Go: lazy streams, typed futures, a
+concurrent map with atomic compound updates, and the collections the standard library
+does not have, such as a deque, a priority queue, and sorted and insertion-ordered maps.
+
+It is for application code that would otherwise grow the same helpers again and
+again, and for anyone who misses Java's streams and collections. Libraries can depend
+on the `types` packages alone, which import nothing from the rest of this module.
 
 > **Requires Go 1.27 or later.** The API is built on generic methods, which Go gained in
 > 1.27, so that pipelines such as `s.Filter(f).Map(g)` can change the element type and
-> still read left to right. That is a deliberate choice: there is no fallback for older
-> toolchains.
+> still read left to right. There is no fallback for older toolchains.
 
-| Package | What it gives you |
-|---|---|
-| [`stream`](stream) | Lazy, chainable pipelines over slices, iterators and generators |
-| [`future`](future) | `Future[T]`, the typed result of work running on another goroutine, with `All`, `Any` and `Then` |
-| [`concurrent`](concurrent) | `Map[K, V]`, a typed map with atomic `ComputeIfAbsent`, `Compute` and `Merge` |
-| [`optional`](types/optional) | A zero-allocation container for a value that may be absent |
-| [`deque`](types/deque) | `Deque[T]`, a double-ended queue that also works as a FIFO queue or a stack |
-| [`pq`](types/pq) | `Queue[T]`, a priority queue ordered by a comparator |
-| [`pair`](types/pair) | `Pair[A, B]`, two values of possibly different types |
-| [`triple`](types/triple) | `Triple[A, B, C]`, three values of possibly different types |
-| [`sorted`](types/sorted) | `Map[K, V]` and `Set[T]`, kept in comparator order with floor, ceiling and range lookups |
-| [`set`](types/set) | `Set[T]`, an unordered collection of distinct values |
-| [`linked`](types/linked) | `Map[K, V]` and `Set[T]` that remember insertion order, which also makes an LRU cache simple |
-| [`vector`](types/vector) | `VecN[T]` of any dimension, plus `Vec2[T]` and `Vec3[T]` with `X`, `Y`, `Z` fields |
-| [`constraints`](types/constraints) | `Integer`, `Number`, `Numeric`, `SignedNumber`, `Basic`, ... constraints for generic code |
-
-Everything is one module, so a single `go get` gives you all packages:
+## Getting started
 
 ```bash
 go get github.com/t1sk3/go-utils
 ```
 
-Only the packages you import are compiled into your program. `types` and its
-subpackages have no dependencies on the rest of the repo, so your own libraries can
-accept or return an `optional.Optional` without depending on `stream`.
-
-Releases are tagged `vX.Y.Z`. The module is still at v0, so minor releases may contain
-breaking changes until v1.0.0. See [RELEASING.md](RELEASING.md) for how releases are cut.
-Upgrading from an older version? [CHANGELOG.md](CHANGELOG.md) lists what changed in each
-release and how to adapt. To report a security problem, see [SECURITY.md](SECURITY.md).
-
-## stream
+Everything is one module, and only the packages you import are compiled into your
+program.
 
 ```go
 import "github.com/t1sk3/go-utils/stream"
 
-adults := stream.FromSlice(users).
-	Filter(func(u User) bool { return u.Age() >= 18 }).
-	Sorted(func(a, b User) int { return cmp.Compare(a.Name(), b.Name()) }).
+// The ten most common words of more than three letters.
+counts := stream.FromSlice(lines).
+	FlatMap(func(line string) stream.Stream[string] { return stream.FromSlice(strings.Fields(line)) }).
+	Map(strings.ToLower).
+	Filter(func(w string) bool { return len(w) > 3 }).
+	CountBy(stream.Identity)
+top := stream.FromMap(counts).
+	Sorted(stream.Reversed(stream.Comparing(func(e pair.Pair[string, int]) int { return e.Second }))).
 	Limit(10).
 	ToSlice()
 ```
 
-Streams are **lazy**: intermediate operations only describe the pipeline, and
-elements flow through it one at a time when a terminal operation runs. That means
-no intermediate slices, and `Limit`, `FindFirst`, `AnyMatch` etc. stop reading the
-source as soon as they have their answer, so infinite streams work too:
+| Package | What it gives you |
+|---|---|
+| [`stream`](https://pkg.go.dev/github.com/t1sk3/go-utils/stream) | Lazy, chainable pipelines over slices, iterators and generators |
+| [`future`](https://pkg.go.dev/github.com/t1sk3/go-utils/future) | `Future[T]`, the typed result of work on another goroutine, with `All`, `Any` and `Then` |
+| [`concurrent`](https://pkg.go.dev/github.com/t1sk3/go-utils/concurrent) | `Map[K, V]`, a typed map with atomic `ComputeIfAbsent`, `Compute` and `Merge` |
+| [`optional`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/optional) | `Optional[T]`, a zero-allocation container for a value that may be absent |
+| [`set`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/set) | `Set[T]`, an unordered collection of distinct values |
+| [`deque`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque) | `Deque[T]`, a double-ended queue, also a FIFO queue or a stack |
+| [`pq`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq) | `Queue[T]`, a priority queue ordered by a comparator |
+| [`sorted`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted) | `Map[K, V]` and `Set[T]` in comparator order, with floor, ceiling and range queries |
+| [`linked`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked) | `Map[K, V]` and `Set[T]` in insertion order, which makes an LRU cache simple |
+| [`pair`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair), [`triple`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/triple) | Two or three values of possibly different types |
+| [`vector`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector) | `VecN[T]` of any dimension, and `Vec2[T]` and `Vec3[T]` |
+| [`constraints`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/constraints) | `Integer`, `Number`, `Numeric` and friends for generic code |
 
-```go
-powers := stream.Iterate(1, func(i int) int { return i * 2 }).Limit(10).ToSlice() // [1 2 4 ... 512]
-```
+## When not to use this
 
-Operations that change the element type are methods too (Go 1.27 generic methods), so
-pipelines read left to right:
+- **A plain loop is clear enough.** Most filtering and summing reads fine as a `for`
+  loop, and nobody has to learn an API to read it.
+- **Hot paths.** Every stage is a function call through a closure, and a stream is
+  several times slower than the equivalent loop; see [Performance](#performance).
+  `Parallel` and `MapConcurrent` cost about half a microsecond per element.
+- **Code that must build with Go older than 1.27.**
+- **The standard library already covers it.** `slices` (`Sort`, `Index`, `Contains`,
+  `Collect`), `maps` (`Keys`, `Values`, `Clone`), `iter` for lazy sequences,
+  `container/heap` and `container/list`, and `sync.Map` for a read-mostly cache with
+  stable keys. Reach for this module when those get awkward, not before.
 
-```go
-names := stream.FromSlice(users).Filter(User.IsActive).Map(User.Name).ToSlice()
-byTeam := stream.FromSlice(users).GroupBy(User.Team)
-lengths := stream.Of("go", "rust").Fold(0, func(n int, w string) int { return n + len(w) })
-```
+## Packages
 
-Operations that need `comparable`, `cmp.Ordered` or a number type are package
-functions, because a method can't add a constraint to the stream's own element type.
+### stream
 
-```go
-total := stream.Sum(stream.FromSlice(orders).Map(Order.Total))
-csv := stream.Join(stream.Distinct(stream.Of("a", "b", "a")), ",") // "a,b"
-```
-
-When a method's type argument can't be inferred, as with a bare `nil`, give it
-explicitly: `s.Map[string](nil)`.
-
-Streams interoperate with `iter.Seq`, so they work with `range` and the standard library:
-
-```go
-for k := range stream.Sort(stream.FromSeq(maps.Keys(m))).All() {
-	fmt.Println(k)
-}
-```
-
-Two-value iterators come in as streams of `pair.Pair` and go back out with `ToSeq2`:
-
-```go
-for i, name := range stream.ToSeq2(names.Enumerate()) {
-	fmt.Println(i, name)
-}
-byID := maps.Collect(stream.ToSeq2(ids.Zip(users)))
-```
-
-Batching, sliding windows and running totals work on infinite streams too:
+Lazy pipelines: nothing runs until a terminal operation such as `ToSlice`, and `Limit`
+or `FindFirst` stop reading the source early, so infinite streams work. Operations that
+change the element type are methods; those that need `comparable`, `cmp.Ordered` or a
+number, such as `Sum`, `Sort` and `Distinct`, are functions. The
+[package documentation](https://pkg.go.dev/github.com/t1sk3/go-utils/stream) covers
+iterators, collectors, predicates, comparators and parallel stages.
 
 ```go
 for batch := range rows.Chunk(500).All() {
-	db.InsertMany(batch)
+	if err := db.InsertMany(batch); err != nil {
+		return err
+	}
 }
-avg := prices.Window(7).Map(mean)                                // 7-day moving average
-balance := changes.Scan(0, func(t, c int) int { return t + c })
+thumbnails := stream.FromSlice(images).MapConcurrent(8, resize).ToSlice()
 ```
 
-Collectors reduce a stream and nest, so a grouping can reduce each group instead of
-keeping its elements. They are the counterparts of Java's `Collectors`:
+**Caveat:** `MapConcurrent` and `Parallel` take functions that can neither fail nor be
+cancelled, so use them for computation, not for I/O that can fail.
+
+### future
+
+`Go` runs a function on a new goroutine and returns a `Future[T]` of its result, which
+can be read any number of times. `Then` chains a step, `All` waits for every future and
+fails fast, and `Any` returns the first success. A panic becomes a `*future.PanicError`.
 
 ```go
-averageAge := users.Collect(stream.GroupingBy(User.Team, stream.Averaging(User.Age)))
-activeByTeam := users.Collect(stream.GroupingBy(User.Team,
-	stream.Filtering(User.IsActive, stream.Counting[User]())))
-```
-
-Common predicates are built in, and `Not`, `And` and `Or` combine them:
-
-```go
-evens := stream.Range(0, 10).Filter(stream.IsEven)                  // 0 2 4 6 8
-odds := stream.Range(0, 10).Filter(stream.Not(stream.IsEven[int])) // 1 3 5 7 9
-teens := stream.FromSlice(ages).Filter(stream.Between(13, 19))
-named := stream.FromSlice(names).Filter(stream.Not(stream.IsZero[string]))
-```
-
-`Parallel` runs the stages after it on several goroutines, until `Sequential` returns to
-one-at-a-time processing. Results stay in source order, infinite sources work, and a
-panic in a stage comes back on the consuming goroutine. `MapConcurrent` is the shorthand
-for a single stage:
-
-```go
-pages := urls.MapConcurrent(8, fetch).ToSlice()
-ok := stream.FromSlice(images).Parallel(runtime.GOMAXPROCS(0)).
-	Map(resize).
-	Filter(isValid).
-	Sequential().
-	Count()
-```
-
-Each element costs about half a microsecond of coordination, so this suits I/O and heavy
-computation, not cheap functions. See [Performance](#performance) for measurements.
-
-`Comparing`, `Reversed` and `ThenComparing` build comparators for `Sorted`, `Min` and `Max`:
-
-```go
-byAge := stream.Comparing(User.Age)
-byName := stream.Comparing(User.Name)
-oldestFirst := stream.FromSlice(users).Sorted(stream.ThenComparing(stream.Reversed(byAge), byName)) // oldest first, then by name
-```
-
-| | |
-|---|---|
-| **Sources** | `Of`, `FromSlice`, `FromSeq`, `FromSeq2`, `FromMap`, `FromOptional`, `OfNullable`, `Range`, `RangeClosed`, `RangeFrom`, `Iterate`, `IterateWhile`, `Generate`, `Concat`, `Empty` |
-| **Intermediate methods** | `Filter`, `Map`, `FlatMap`, `DistinctBy`, `Scan`, `Zip`, `Enumerate`, `Chunk`, `Window`, `MapConcurrent`, `Peek`, `Limit`, `Skip`, `TakeWhile`, `DropWhile`, `Sorted`, `Parallel` |
-| **Terminal methods** | `ToSlice`, `ForEach`, `Count`, `Reduce`, `Fold`, `Collect`, `Min`, `Max`, `FindFirst`, `FindLast`, `AnyMatch`, `AllMatch`, `NoneMatch`, `Partition`, `GroupBy`, `CountBy`, `ToMap`, `ToMapMerge`, `All` |
-| **Functions** | `Distinct`, `Sort`, `Sum`, `Average`, `Summarize`, `Min`, `Max`, `ToSet`, `ToSeq2`, `Join`, `Identity` |
-| **Comparators** | `Comparing`, `Reversed`, `ThenComparing`, `NilsFirst`, `NilsLast` |
-| **Operators** (for `Fold`, `Reduce`, `Scan`) | `Add`, `Multiply` |
-| **Predicates** | `IsEven`, `IsOdd`, `IsPositive`, `IsNegative`, `IsZero`, `Equal`, `FixedPoint`, `GreaterThan`, `LessThan`, `AtLeast`, `AtMost`, `Between`, `In`, `Not`, `And`, `Or` |
-| **Collectors** | `Collect`, `NewCollector`, `IntoSlice`, `IntoSet`, `Joining`, `Counting`, `Summing`, `Averaging`, `MinBy`, `MaxBy`, `Folding`, `GroupingBy`, `PartitioningBy`, `Mapping`, `FlatMapping`, `Filtering`, `CollectingAndThen`, `Teeing` |
-
-## optional
-
-```go
-import "github.com/t1sk3/go-utils/types/optional"
-
-port := optional.OfOk(os.LookupEnv("PORT")).OrElse("8080")
-
-if u, ok := findUser(id).Value(); ok {
-	greet(u)
-}
-
-name := findUser(id).Map(User.Name).OrElse("anonymous")
-email := findUser(id).FlatMap(User.Email) // when User.Email returns an Optional
-
-u, err := findUser(id).OrElseErr(ErrNotFound)
-timeout := optional.FromMap(settings, "timeout").OrElse(30)
-```
-
-`Map` and `FlatMap` are methods and can change the type, so calls chain.
-
-`Optional[T]` is a plain value type. The zero value is empty, it never allocates,
-and it marshals to/from JSON as the value or `null` (use `json:",omitzero"` to drop
-empty fields).
-
-It also reads nullable database columns: `Optional` implements `sql.Scanner`, so
-NULL scans to an empty Optional. Its `Value() (T, bool)` method rules out
-`driver.Valuer`, so to write one back use `opt.SQL()`, or declare struct fields as
-`optional.Null[T]`, an `Optional` that implements both interfaces:
-
-```go
-var email optional.Optional[string]
-db.QueryRow("SELECT email FROM users WHERE id = $1", id).Scan(&email)
-db.Exec("UPDATE users SET email = $1 WHERE id = $2", email.SQL(), id)
-```
-
-## set
-
-```go
-import "github.com/t1sk3/go-utils/types/set"
-
-var seen set.Set[string] // the zero value is ready to use
-seen.Add("a", "b")
-
-admins := stream.ToSet(stream.FromSlice(users).Filter(User.IsAdmin).Map(User.ID))
-missing := required.Difference(granted)
-```
-
-`Set` has `Union`, `Intersection`, `Difference`, `SymmetricDifference`,
-`IsSubsetOf`, `IsSupersetOf`, `IsDisjoint`, `Equal`, iterates with `All()` and marshals
-to/from a JSON array, with the elements in a stable order. `Add`, `Remove`, `RemoveIf` and `RetainAll` return how many values
-they changed.
-Like a map, copies share storage; use `Clone` for an independent copy.
-
-## vector
-
-```go
-import "github.com/t1sk3/go-utils/types/vector"
-
-pos := vector.Of2(1.0, 2.0)                    // Vec2[float64]{X: 1, Y: 2}
-pos = pos.Add(vel.Scale(dt))
-normal := a.Sub(b).Cross(c.Sub(b)).Normalize() // Vec3
-features := vector.Of(0.2, 0.7, 0.1, 0.9)     // VecN[float64], any dimension
-similarity := math.Cos(features.AngleTo(query))
-```
-
-`Vec2` and `Vec3` are comparable structs that never allocate, so they work as map keys;
-`VecN` is a slice, so it indexes, ranges and works with the `slices` package. All three
-have `Add`, `Sub`, `Mul`, `Div`, `Scale`, `DivScalar`, `Neg`, `Abs`, `Min`, `Max`, `Clamp`,
-`Sum`, `Dot`, `Length`, `LengthSquared`, `Distance`, `DistanceSquared`, `Normalize`, `Lerp`,
-`AngleTo`, `Project`, `Reflect`, `IsZero` and `ApproxEqual`. `Vec3` adds `Cross` and `XY`;
-`Vec2` adds a scalar `Cross`, `Perp`, `Rotate`, `Angle` and `FromPolar`.
-
-Elements can be any integer or float type. Arithmetic stays in `T`; lengths and angles are
-`float64`, and results such as `Normalize` convert back to `T`, so for integer vectors
-convert first with `Convert`, `Convert2` or `Convert3`. Combining `VecN`s of different
-dimensions panics.
-
-## future
-
-```go
-import "github.com/t1sk3/go-utils/future"
-
 user := future.Go(func() (User, error) { return fetchUser(ctx, id) })
 orders := future.Go(func() ([]Order, error) { return fetchOrders(ctx, id) })
 
@@ -255,90 +107,102 @@ if err != nil {
 o, err := orders.Get(ctx)
 ```
 
-`Go` runs a function on a new goroutine and returns a `Future[T]` of its result, which
-can be read any number of times from any goroutine. `Then` chains a second step that may
-change the type, `All` waits for every future and fails fast, and `Any` returns the first
-success:
+**Caveat:** cancelling the context passed to `Get`, `All` or `Any` stops the wait, not
+the work. To cancel the work, have the function watch a context of its own, as above.
+
+### concurrent
+
+`Map[K, V]` is safe for concurrent use and makes compound updates atomic:
+`ComputeIfAbsent`, `Compute`, `Merge` and `PutIfAbsent`.
 
 ```go
-total := future.Go(fetchCart).Then(priceCart)
-pages, err := future.All(ctx, future.Go(fetchA), future.Go(fetchB))
-if err != nil {
-	return err
-}
-fastest, err := future.Any(ctx, future.Go(fromMirror1), future.Go(fromMirror2))
-```
-
-A panic in the function becomes a `*future.PanicError` instead of crashing the program;
-its `Stack` field holds the trace. Canceling the context passed to `Get` stops the wait,
-not the work: to cancel the work, have the function watch a context of its own.
-
-## concurrent
-
-```go
-import "github.com/t1sk3/go-utils/concurrent"
-
-var cache concurrent.Map[string, *Template] // the zero value is ready to use
-
-tmpl := cache.ComputeIfAbsent(name, parse) // parse runs once per missing key
+var lengths concurrent.Map[string, int] // the zero value is ready to use
+n := lengths.ComputeIfAbsent(word, func(w string) int { return utf8.RuneCountInString(w) })
 hits.Merge(path, 1, func(a, b int) int { return a + b })
 ```
 
-`Map[K, V]` is safe for concurrent use and makes compound updates atomic:
-`ComputeIfAbsent`, `Compute`, `Merge` and `PutIfAbsent`, next to `Get`, `Has`, `Put`,
-`Remove`, `Len`, `Clear`, `Snapshot` and `All`. One read-write lock guards the whole map,
-so prefer `sync.Map` for read-mostly maps that need none of the compound updates.
-Functions passed to the Map run while it is locked and must not call back into it.
+**Caveat:** the function runs while the whole map is write-locked: while a
+`ComputeIfAbsent` function runs for 300 ms, a `Get` of an unrelated key waits 300 ms. Keep it cheap; for slow loads, compute outside the map and store the result with
+`PutIfAbsent`. One lock guards the whole map, so prefer `sync.Map` for read-mostly
+maps that need no compound updates.
 
-## deque
+### optional
+
+`Optional[T]` is a plain value that never allocates. It marshals to JSON as its value
+or `null`, and scans nullable database columns.
 
 ```go
-import "github.com/t1sk3/go-utils/types/deque"
+port := optional.OfOk(os.LookupEnv("PORT")).OrElse("8080")
+name := findUser(id).Map(User.Name).OrElse("anonymous")
+u, err := findUser(id).OrElseErr(ErrNotFound)
+```
 
+**Caveat:** `Value() (T, bool)` rules out `driver.Valuer`, so write one to a database
+with `opt.SQL()` or declare the field as `optional.Null[T]`.
+
+### set
+
+`Set[T]` is an unordered set with `Union`, `Intersection`, `Difference` and friends,
+and its zero value is ready to use.
+
+```go
+var seen set.Set[string] // the zero value is ready to use
+seen.Add("a", "b")
+missing := required.Difference(granted)
+```
+
+**Caveat:** `Set` is a value type that refers to shared storage, like a map: copying a
+non-empty `Set` gives a second handle to the same elements, so use `Clone` for an
+independent copy. Copies of an empty zero-value `Set` do not share, because the first
+`Add` allocates the storage. NaN and other values not equal to themselves cannot be
+found or removed one by one.
+
+### deque
+
+`Deque[T]` is a ring buffer with amortised constant-time pushes and pops at both ends.
+
+```go
 var q deque.Deque[Job] // the zero value is ready to use
 q.PushBack(a, b)
 next, ok := q.PopFront().Value() // FIFO; use PopBack for a stack
 ```
 
-A ring buffer with amortized constant-time `PushFront`, `PushBack`, `PopFront` and
-`PopBack`, plus `Front`, `Back`, `At`, `All` and `Backward`. The buffer grows and shrinks
-with its contents.
+**Caveat:** a `Deque` must not be copied after first use, so share it through a
+pointer. It is not safe for concurrent use.
 
-## pq
+### pq
+
+`Queue[T]` is a binary heap ordered by a comparator, so `cmp.Compare` gives a min-heap.
 
 ```go
-import "github.com/t1sk3/go-utils/types/pq"
-
 tasks := pq.New(func(a, b Task) int { return a.Deadline.Compare(b.Deadline) })
 tasks.Push(t1, t2)
 next, ok := tasks.Pop().Value() // the earliest deadline
 ```
 
-A binary heap ordered by a comparator, so `cmp.Compare` gives a min-heap and
-`stream.Reversed` of it a max-heap. `Drain` iterates in priority order.
+**Caveat:** elements that compare equal come out in no particular order; break ties
+in the comparator if order matters.
 
-## sorted
+### sorted
+
+`Map[K, V]` and `Set[T]` keep their contents in comparator order in an AVL tree, with
+`Floor`, `Ceiling`, `Lower`, `Higher` and `Range` in logarithmic time.
 
 ```go
-import "github.com/t1sk3/go-utils/types/sorted"
-
 prices := sorted.NewMap[time.Time, float64](time.Time.Compare)
 prices.Put(t, 9.99)
 latest := prices.Floor(now) // the most recent price at or before now
-for at, price := range prices.Range(start, end) {
-	fmt.Println(at, price)
-}
 ```
 
-`Map[K, V]` and `Set[T]` keep their contents in comparator order in an AVL tree. Besides
-lookups in logarithmic time they have `First`, `Last`, `PopFirst`, `PopLast`, `Floor`,
-`Ceiling`, `Lower`, `Higher`, `Range` and `Backward`.
+**Caveat:** create them with a constructor, as the zero value has no comparator.
+`NewOrderedMap` only works for `cmp.Ordered` keys, which `time.Time` is not.
 
-## linked
+### linked
+
+`Map[K, V]` and `Set[T]` are hash-based and iterate in insertion order, with
+constant-time `MoveToBack` and `PopFirst`, which is what an LRU cache needs.
 
 ```go
-import "github.com/t1sk3/go-utils/types/linked"
-
 cache := linked.NewMap[string, Page]()
 if page, ok := cache.Get(key).Value(); ok {
 	cache.MoveToBack(key) // most recently used
@@ -350,23 +214,51 @@ if cache.Len() > limit {
 }
 ```
 
-`Map[K, V]` and `Set[T]` are hash-based and iterate in insertion order. `MoveToBack`,
-`MoveToFront`, `PopFirst` and `PopLast` take constant time, which is what an LRU cache
-needs.
+**Caveat:** not safe for concurrent use; guard a shared cache with a mutex.
 
-## pair
+### pair and triple
 
-`pair.Pair[A, B]` holds two values. It is what `Zip`, `Enumerate` and `FromMap` produce,
-and `First`, `Last` and friends on the maps return. `p.Unpack()` gives both values back.
+`pair.Pair[A, B]` and `triple.Triple[A, B, C]` hold two or three values. `Pair` is what
+`Zip`, `Enumerate` and `FromMap` produce.
 
-## triple
+```go
+name, age := pair.Of("Ada", 36).Unpack()
+```
 
-`triple.Triple[A, B, C]` holds three values, like `Pair` with one more. `t.Unpack()` gives
-all three back and `t.Reverse()` flips their order.
+**Caveat:** the fields are named `First`, `Second` and `Third`; for anything that lives
+longer than an expression, a named struct reads better.
+
+### vector
+
+`VecN[T]` of any dimension, and `Vec2[T]` and `Vec3[T]` with `X`, `Y` and `Z` fields,
+over any integer or float type.
+
+```go
+pos := vector.Of2(1.0, 2.0) // Vec2[float64]{X: 1, Y: 2}
+pos = pos.Add(vel.Scale(dt))
+normal := a.Sub(b).Cross(c.Sub(b)).Normalize() // Vec3
+```
+
+**Caveat:** arithmetic stays in `T`, but results such as `Normalize` are computed in
+`float64` and converted back, which truncates for integer vectors; convert those first
+with `Convert2`, `Convert3` or `Convert`. Combining `VecN`s of different dimensions
+panics.
+
+### constraints
+
+Type constraints that use `~`, so named types such as `time.Duration` satisfy them.
+
+```go
+func Clamp[T constraints.Number](v, lo, hi T) T { return max(lo, min(v, hi)) }
+```
+
+**Caveat:** `cmp.Ordered` is often what you want instead. `Number` leaves out strings,
+and `Numeric` includes complex numbers, which cannot be ordered.
 
 ## Performance
 
-Apple M5, `go test -bench . -benchmem`, comparing against the previous eager implementation:
+Apple M5, `go test -bench . -benchmem`, comparing against this library's own earlier
+eager implementation, **not** against a plain loop, which is faster still:
 
 | Benchmark | Before | After | Speed-up |
 |---|---:|---:|---:|
@@ -386,3 +278,15 @@ Apple M5, `go test -bench . -benchmem`, comparing against the previous eager imp
 | 2 µs | 2.0 ms | 1.3 ms | 1.6× faster |
 | 6.7 µs | 6.7 ms | 2.6 ms | 2.6× faster |
 | 67 µs | 67 ms | 14 ms | 4.8× faster |
+
+## Stability
+
+The module is at v0. Minor releases (v0.8.0) may break the API, and every break is
+listed in [CHANGELOG.md](CHANGELOG.md) with how to adapt. Patch releases contain only
+compatible fixes. v0.6.1, v0.6.2 and v0.7.1 broke that rule, and v0.7.0 is retracted;
+the changelog explains both. Every pull request reports its API changes against the
+latest release, and releases follow [RELEASING.md](RELEASING.md). To report a security
+problem, see [SECURITY.md](SECURITY.md).
+
+Upgrading from a version before v0.5.1, when `types` was a separate module? Remove it
+with `go get github.com/t1sk3/go-utils/types@none` to avoid "ambiguous import" errors.
