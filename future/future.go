@@ -58,7 +58,8 @@ func (e *PanicError) Unwrap() error {
 }
 
 // Future is a value that a goroutine is computing. It is safe for concurrent use, and
-// its result can be read any number of times.
+// its result can be read any number of times. Create one with Go, Completed or Failed:
+// the zero value never completes, so Get on it waits until its context ends.
 type Future[T any] struct {
 	done  chan struct{}
 	value T
@@ -66,7 +67,8 @@ type Future[T any] struct {
 }
 
 // Go runs f on a new goroutine and returns a Future of its result. If f panics, the
-// Future completes with a *PanicError. Go panics if f is nil.
+// Future completes with a *PanicError, as it does if f calls runtime.Goexit. Go panics
+// if f is nil.
 func Go[T any](f func() (T, error)) *Future[T] {
 	if f == nil {
 		panic("future: Go requires a non-nil function")
@@ -93,7 +95,8 @@ func Completed[T any](value T) *Future[T] {
 	return fut
 }
 
-// Failed returns a Future that already holds err.
+// Failed returns a Future that already holds err. Failed(nil) holds the zero value
+// and no error, like Completed.
 func Failed[T any](err error) *Future[T] {
 	fut := &Future[T]{done: make(chan struct{}), err: err}
 	close(fut.done)
@@ -106,7 +109,7 @@ func Failed[T any](err error) *Future[T] {
 //
 //	orders := future.Go(fetchUser).Then(fetchOrders)
 //
-// Then panics if fn is nil.
+// A panic in fn becomes a *PanicError, as with Go. Then panics if fn is nil.
 func (f *Future[T]) Then[R any](fn func(T) (R, error)) *Future[R] {
 	if fn == nil {
 		panic("future: Then requires a non-nil function")

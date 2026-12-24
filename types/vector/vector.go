@@ -36,6 +36,10 @@ import (
 //
 // Methods that combine two vectors panic if their dimensions differ. A nil VecN is
 // the zero-dimensional vector.
+//
+// Like any slice, a copied VecN shares its elements: assigning v[i] is seen through
+// every copy. The methods never write to their receiver or argument; use Clone for a
+// copy you can change independently.
 type VecN[T constraints.Number] []T
 
 // Of returns a vector with the given components. It copies them, so changing the

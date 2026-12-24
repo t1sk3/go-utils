@@ -58,8 +58,8 @@ top := stream.FromMap(counts).
 
 - **A plain loop is clear enough.** Most filtering and summing reads fine as a `for`
   loop, and nobody has to learn an API to read it.
-- **Hot paths.** Every stage is a function call through a closure, and a stream is
-  several times slower than the equivalent loop; see [Performance](#performance).
+- **Hot paths.** Every stage is a function call through a closure: a Filter → Map → Sum
+  pipeline is about 9× slower than the equivalent loop; see [Performance](#performance).
   `Parallel` and `MapConcurrent` cost about half a microsecond per element.
 - **Code that must build with Go older than 1.27.**
 - **The standard library already covers it.** `slices` (`Sort`, `Index`, `Contains`,
@@ -257,27 +257,42 @@ and `Numeric` includes complex numbers, which cannot be ordered.
 
 ## Performance
 
-Apple M5, `go test -bench . -benchmem`, comparing against this library's own earlier
-eager implementation, **not** against a plain loop, which is faster still:
+A stream is never faster than the loop you would write instead, and for cheap
+per-element work it is a lot slower: every stage is a call through a closure, and the
+pipeline is a chain of iterators. Measured with `-benchmem -count=10` and summarised by
+benchstat (medians; all differences p < 0.01 unless noted). Apple M5, 10 cores, Go 1.27.5,
+darwin/arm64:
 
-| Benchmark | Before | After | Speed-up |
-|---|---:|---:|---:|
-| Filter → Map → Reduce, 10k ints | 86.4 µs · 9,992 allocs | 32.8 µs · 11 allocs | 2.6× |
-| Sorted, 1k ints | 591 µs | 43.9 µs | 13× |
-| Distinct, 10k ints | 486 µs · 1.31 MB | 143 µs · 0.65 MB | 3.4× |
-| Filter → Limit(10), 1M ints | 2.15 ms · 13.3 MB | 181 ns · 488 B | ~11,900× |
-| Filter → FindFirst, 10k ints | 21.5 µs · 128 KB | 40.8 ns · 152 B | ~530× |
-| `optional.Of` + `Get` | 9.19 ns · 2 allocs | 1.79 ns · 0 allocs | 5.1× |
+| Workload, 10,000 ints or words | Loop or stdlib | Stream | Stream is |
+|---|---:|---:|---|
+| Filter → Map → Sum | 2.98 µs · 1 alloc | 28.1 µs · 7 allocs | **9.4× slower** |
+| Filter → Map → collect to a slice | 11.5 µs · 17 allocs | 33.0 µs · 24 allocs | **2.9× slower** |
+| First element over a threshold (found early) | 5.9 ns (`slices.IndexFunc`) | 45.2 ns | **7.6× slower** |
+| Sort a copy | 110 µs · 80 KiB (`slices.Sort`) | 131 µs · 160 KiB | 1.19× slower, 2× memory |
+| Stable sort by a key | 170 µs · 160 KiB (`slices.SortStableFunc`) | 200 µs · 320 KiB | 1.18× slower, 2× memory |
+| Sorted keys of a 1,000-entry map | 33.5 µs (`slices.Sorted(maps.Keys(m))`) | 36.3 µs | 1.08× slower, 2× memory |
+| Remove duplicates | 297 µs | 300 µs | no significant difference (p = 0.32) |
+| Count words | 55.1 µs | 72.0 µs | 1.31× slower |
+| Group by a key | 69.0 µs | 78.7 µs | 1.14× slower |
 
-`MapConcurrent` against `Map` over 1,000 ints on 10 cores, for functions of different cost:
+So the overhead matters when the work per element is a few nanoseconds, and fades when
+each element costs a map operation, an allocation or a comparison sort. The code is in
+[`stream/compare_bench_test.go`](stream/compare_bench_test.go); run it with
+`go test -run '^$' -bench '^BenchmarkVs' -benchmem -count=10 ./stream`.
 
-| Function cost per element | `Map` | `MapConcurrent` | Result |
+`MapConcurrent` against `Map` over 1,000 ints with `runtime.GOMAXPROCS(0)` (10) goroutines,
+for functions of different cost (`BenchmarkMap*` in `stream/parallel_test.go`):
+
+| Function cost per element | `Map` | `MapConcurrent` | `MapConcurrent` is |
 |---:|---:|---:|---|
-| 4 ns | 4.3 µs | 536 µs | 125× slower |
-| 0.7 µs | 661 µs | 770 µs | 1.2× slower |
-| 2 µs | 2.0 ms | 1.3 ms | 1.6× faster |
-| 6.7 µs | 6.7 ms | 2.6 ms | 2.6× faster |
-| 67 µs | 67 ms | 14 ms | 4.8× faster |
+| 2.4 ns | 2.4 µs | 508 µs | 208× slower |
+| 0.7 µs | 681 µs | 767 µs | 1.13× slower |
+| 2.1 µs | 2.07 ms | 1.26 ms | 1.6× faster |
+| 6.9 µs | 6.91 ms | 2.51 ms | 2.8× faster |
+| 70 µs | 69.5 ms | 13.8 ms | 5.0× faster |
+
+Each element costs about half a microsecond of coordination, so parallel stages pay off
+only from a few microseconds of work per element.
 
 ## Stability
 

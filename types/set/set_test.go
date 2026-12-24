@@ -194,3 +194,46 @@ func TestIsDisjoint(t *testing.T) {
 		t.Error("unexpected disjoint sets")
 	}
 }
+
+// TestCopySemantics pins down the sharing rules in the package documentation.
+func TestCopySemantics(t *testing.T) {
+	var zero Set[int]
+	zeroCopy := zero
+	zeroCopy.Add(1)
+	if zero.Len() != 0 {
+		t.Error("adding to a copy of the zero value changed the original")
+	}
+
+	empty := Of[int]()
+	emptyCopy := empty
+	emptyCopy.Add(1)
+	if !empty.Has(1) {
+		t.Error("a copy of an empty Set from Of does not share storage")
+	}
+
+	s := Of(1, 2)
+	c := s
+	c.Remove(1)
+	if s.Has(1) {
+		t.Error("Remove through a copy was not seen by the original")
+	}
+	c.Clear()
+	if s.Len() != 0 {
+		t.Error("Clear through a copy was not seen by the original")
+	}
+
+	j := Of(1)
+	before := j
+	if err := j.UnmarshalJSON([]byte("[7]")); err != nil {
+		t.Fatal(err)
+	}
+	if !before.Has(1) || before.Has(7) {
+		t.Errorf("UnmarshalJSON changed an earlier copy: %v", before)
+	}
+
+	cl := s.Clone()
+	cl.Add(9)
+	if s.Has(9) {
+		t.Error("Clone shares storage")
+	}
+}

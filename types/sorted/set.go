@@ -134,7 +134,8 @@ func (s *Set[T]) Backward() iter.Seq[T] {
 }
 
 // Range returns an iterator over the values from from (inclusive) to to (exclusive),
-// in ascending order. It is empty if from is not less than to. s must not be modified
+// in ascending order. It is empty if from is not less than to. It visits only the part
+// of the tree in range, so k values take O(log n + k) time. s must not be modified
 // during iteration.
 func (s *Set[T]) Range(from, to T) iter.Seq[T] {
 	return func(yield func(T) bool) {

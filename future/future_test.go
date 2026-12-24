@@ -255,3 +255,19 @@ func TestNilFunctions(t *testing.T) {
 		}()
 	}
 }
+
+func TestFailedNilIsCompleted(t *testing.T) {
+	v, err := Failed[int](nil).Get(context.Background())
+	if v != 0 || err != nil {
+		t.Fatalf("Failed(nil).Get() = %v, %v; want 0, nil", v, err)
+	}
+}
+
+func TestZeroFutureWaitsForContext(t *testing.T) {
+	var f Future[int]
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancel()
+	if _, err := f.Get(ctx); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Get on the zero Future = %v, want context.DeadlineExceeded", err)
+	}
+}

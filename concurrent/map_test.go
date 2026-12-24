@@ -192,3 +192,28 @@ func BenchmarkMergeParallel(b *testing.B) {
 		}
 	})
 }
+
+func TestPanicInFunctionLeavesMapUnchanged(t *testing.T) {
+	var m Map[string, int]
+	m.Put("a", 1)
+	mustPanic := func(name string, f func()) {
+		t.Helper()
+		defer func() {
+			if recover() == nil {
+				t.Errorf("%s did not panic", name)
+			}
+		}()
+		f()
+	}
+	mustPanic("ComputeIfAbsent", func() { m.ComputeIfAbsent("b", func(string) int { panic("boom") }) })
+	mustPanic("Compute", func() { m.Compute("a", func(int, bool) (int, bool) { panic("boom") }) })
+	mustPanic("Merge", func() { m.Merge("a", 5, func(int, int) int { panic("boom") }) })
+
+	if got := m.Snapshot(); len(got) != 1 || got["a"] != 1 {
+		t.Fatalf("after panics, Snapshot() = %v, want map[a:1]", got)
+	}
+	m.Put("b", 2) // would deadlock if a panic had left the lock held
+	if m.Len() != 2 {
+		t.Fatalf("Len() = %d, want 2", m.Len())
+	}
+}

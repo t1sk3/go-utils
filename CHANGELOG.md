@@ -23,6 +23,20 @@ v0.7.0 is retracted.
   is shown with a function that cannot fail, and `concurrent.Map` now documents that
   the function passed to `ComputeIfAbsent`, `Compute` or `Merge` blocks every other
   operation on the map, including `Get` of an unrelated key.
+- Package documentation now states, where it matters, the zero value, copy semantics,
+  nil handling, panics, concurrency safety, ordering and complexity. Among others:
+  `set.Set` is a value type that shares storage like a map, except that copies of an
+  empty zero-value `Set` do not; `linked` and `sorted` collections are used through
+  pointers; the zero `pq.Queue`, `sorted.Map` and `sorted.Set` panic when used; the zero
+  `future.Future` never completes; a panic in a `concurrent.Map` callback leaves the map
+  unchanged; `stream` functions panic on nil functions and out-of-range counts when the
+  stage is built. The `pq` package example no longer uses `cmp.Compare` on a `time.Time`.
+- New runnable examples: `types`, `constraints`, `future.Any` and nested collectors.
+- The README's performance section now compares streams with plain loops and the
+  `slices` and `maps` packages, measured with `-benchmem -count=10`. The old table,
+  which compared against an earlier implementation of this library, is gone.
+- Added CONTRIBUTING.md, with the local checks, what a pull request needs and the scope
+  policy for new packages, and CLAUDE.md for AI coding agents.
 
 ## v0.7.3 (2026-12-24)
 
