@@ -7,6 +7,13 @@ v0.7.0 is retracted.
 
 ## Unreleased
 
+### Added
+
+- `set.Set`: `AddSeq` adds the values of an iterator, `Pop` removes and returns one value,
+  `HasAll` and `HasAny` test several values at once, and `ToSlice` returns the values as
+  a slice. Ported from v0.7.0, with a fix: popping a NaN no longer gives the Set new
+  storage, which broke the sharing between copies that `set.Set` documents.
+
 ### Documentation
 
 - Each package section of the README ends with a link to that package's reference on
