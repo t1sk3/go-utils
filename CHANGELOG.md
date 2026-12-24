@@ -9,6 +9,11 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `concurrent.Map`: `GetOrDefault`, `Replace`, `ComputeIfPresent`, `RemoveIf`, `Keys`
+  and `Values`, and the functions `CompareAndSwap` and `CompareAndDelete`. Ported from
+  v0.7.0, with a fix: a panic in `RemoveIf`'s predicate left the entries visited
+  before it removed, breaking the Map's promise that a panicking function changes
+  nothing.
 - `vector`: `Vec4` with `Of4` and `Convert4`; `Floor`, `Ceil`, `Round`, `ClampLength`
   and `Slerp` on every vector type; `Vec3.Rotate` around an axis and `Vec3.Extend`;
   `VecN.ToVec4` and the allocation-free `AddInPlace`, `SubInPlace` and `ScaleInPlace`.
