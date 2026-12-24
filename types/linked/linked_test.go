@@ -330,3 +330,23 @@ func TestPutReturnsPrevious(t *testing.T) {
 		t.Errorf("Put over a zero value returned %v, %v", old, ok)
 	}
 }
+
+// Add and Remove report how many values they changed, as set.Set's do.
+func TestSetAddRemoveCounts(t *testing.T) {
+	s := NewSet[string]()
+	if n := s.Add("a", "b", "a"); n != 2 {
+		t.Errorf("Add(a, b, a) = %d, want 2", n)
+	}
+	if n := s.Add("b", "c"); n != 1 {
+		t.Errorf("Add(b, c) = %d, want 1", n)
+	}
+	if n := s.Remove("a", "x", "a"); n != 1 {
+		t.Errorf("Remove(a, x, a) = %d, want 1", n)
+	}
+	if n := s.Remove(); n != 0 {
+		t.Errorf("Remove() = %d, want 0", n)
+	}
+	if got := s.String(); got != "Set[b c]" {
+		t.Errorf("s = %s, want Set[b c]", got)
+	}
+}

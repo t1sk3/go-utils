@@ -38,10 +38,10 @@ func TestComparators(t *testing.T) {
 		}
 	}
 
-	if got := people.Max(byAge).Get(); got != carol {
+	if got := people.Max(byAge).OrZero(); got != carol {
 		t.Errorf("Max: got %v, want the first of the oldest", got)
 	}
-	if got := people.Min(Reversed(byAge)).Get(); got != carol {
+	if got := people.Min(Reversed(byAge)).OrZero(); got != carol {
 		t.Errorf("Min of Reversed: got %v, want the first of the oldest", got)
 	}
 }
@@ -158,13 +158,13 @@ func TestRangeFrom_TypeLimits(t *testing.T) {
 }
 
 func TestAverage(t *testing.T) {
-	if got := Average(Of(1, 2, 4)).Get(); got != 7.0/3.0 {
+	if got := Average(Of(1, 2, 4)).OrZero(); got != 7.0/3.0 {
 		t.Errorf("ints: got %v", got)
 	}
-	if got := Average(Of(1.5, 2.5)).Get(); got != 2 {
+	if got := Average(Of(1.5, 2.5)).OrZero(); got != 2 {
 		t.Errorf("floats: got %v", got)
 	}
-	if got := Average(Range(0, 4)).Get(); got != 1.5 {
+	if got := Average(Range(0, 4)).OrZero(); got != 1.5 {
 		t.Errorf("lazy stream: got %v", got)
 	}
 	if Average(Empty[int]()).IsPresent() {
@@ -172,11 +172,11 @@ func TestAverage(t *testing.T) {
 	}
 
 	// Would wrap around if the elements were summed as int8.
-	if got := Average(Of[int8](100, 100)).Get(); got != 100 {
+	if got := Average(Of[int8](100, 100)).OrZero(); got != 100 {
 		t.Errorf("int8: got %v", got)
 	}
 	type celsius float64
-	if got := Average(Of[celsius](10, 20)).Get(); got != 15 {
+	if got := Average(Of[celsius](10, 20)).OrZero(); got != 15 {
 		t.Errorf("named type: got %v", got)
 	}
 }

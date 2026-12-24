@@ -12,7 +12,7 @@ func TestAdd(t *testing.T) {
 	if got := Empty[int]().Fold(0, Add); got != 0 {
 		t.Errorf("Fold(0, Add) over empty = %d, want 0", got)
 	}
-	if got := Of(1, 2, 3).Reduce(Add).Get(); got != 6 {
+	if got := Of(1, 2, 3).Reduce(Add).OrZero(); got != 6 {
 		t.Errorf("Reduce(Add) = %d, want 6", got)
 	}
 	if got := Of(1, 2, 3).Scan(0, Add).ToSlice(); len(got) != 3 || got[0] != 1 || got[1] != 3 || got[2] != 6 {
@@ -30,7 +30,7 @@ func TestMultiply(t *testing.T) {
 	if got := Empty[int]().Fold(1, Multiply); got != 1 {
 		t.Errorf("Fold(1, Multiply) over empty = %d, want 1", got)
 	}
-	if got := Of(1, 2, 3, 4).Reduce(Multiply).Get(); got != 24 {
+	if got := Of(1, 2, 3, 4).Reduce(Multiply).OrZero(); got != 24 {
 		t.Errorf("Reduce(Multiply) = %d, want 24", got)
 	}
 	if got := Of(0.5, 4.0).Fold(1, Multiply); got != 2 {

@@ -10,7 +10,7 @@ func TestOf_Int(t *testing.T) {
 	if !opt.IsPresent() {
 		t.Fatalf("expected present")
 	}
-	if got := opt.Get(); got != 123 {
+	if got := opt.OrZero(); got != 123 {
 		t.Errorf("Get() = %v, want 123", got)
 	}
 	if s := fmt.Sprint(opt); s != "Optional[123]" {
@@ -23,7 +23,7 @@ func TestOf_StringZero(t *testing.T) {
 	if !opt.IsPresent() {
 		t.Fatalf("expected present")
 	}
-	if got := opt.Get(); got != "" {
+	if got := opt.OrZero(); got != "" {
 		t.Errorf("Get() = %q, want empty string", got)
 	}
 	if s := fmt.Sprint(opt); s != "Optional[]" {
@@ -37,7 +37,7 @@ func TestOfNullable_Nil(t *testing.T) {
 	if opt.IsPresent() {
 		t.Fatalf("expected empty")
 	}
-	if got := opt.Get(); got != 0 {
+	if got := opt.OrZero(); got != 0 {
 		t.Errorf("Get() = %v, want 0", got)
 	}
 	if s := fmt.Sprint(opt); s != "Optional.empty" {
@@ -51,7 +51,7 @@ func TestOfNullable_NonNil(t *testing.T) {
 	if !opt.IsPresent() {
 		t.Fatalf("expected present")
 	}
-	if got := opt.Get(); got != "abc" {
+	if got := opt.OrZero(); got != "abc" {
 		t.Errorf("Get() = %q, want %q", got, "abc")
 	}
 	if s := fmt.Sprint(opt); s != "Optional[abc]" {
@@ -59,7 +59,7 @@ func TestOfNullable_NonNil(t *testing.T) {
 	}
 	// The value is copied, so later changes to the variable are not observed.
 	v = "def"
-	if got := opt.Get(); got != "abc" {
+	if got := opt.OrZero(); got != "abc" {
 		t.Errorf("Get() after change = %q, want %q", got, "abc")
 	}
 }
@@ -69,7 +69,7 @@ func TestEmpty_Int(t *testing.T) {
 	if opt.IsPresent() {
 		t.Fatalf("expected empty")
 	}
-	if got := opt.Get(); got != 0 {
+	if got := opt.OrZero(); got != 0 {
 		t.Errorf("Get() = %v, want 0", got)
 	}
 	if s := fmt.Sprint(opt); s != "Optional.empty" {
@@ -83,10 +83,23 @@ func TestOfNullable_ZeroValuePresent(t *testing.T) {
 	if !opt.IsPresent() {
 		t.Fatalf("expected present")
 	}
-	if got := opt.Get(); got != 0 {
+	if got := opt.OrZero(); got != 0 {
 		t.Errorf("Get() = %v, want 0", got)
 	}
 	if s := fmt.Sprint(opt); s != "Optional[0]" {
 		t.Errorf("String() = %q, want %q", s, "Optional[0]")
+	}
+}
+
+// Get is deprecated but kept; it behaves exactly like OrZero.
+func TestGet(t *testing.T) {
+	if got := Of(7).Get(); got != 7 {
+		t.Errorf("Of(7).Get() = %d, want 7", got)
+	}
+	if got := Empty[int]().Get(); got != 0 {
+		t.Errorf("Empty().Get() = %d, want 0", got)
+	}
+	if got := Of("").Get(); got != "" {
+		t.Errorf(`Of("").Get() = %q, want ""`, got)
 	}
 }

@@ -17,7 +17,7 @@ func TestZeroValueIsEmpty(t *testing.T) {
 func TestOfOk(t *testing.T) {
 	m := map[string]int{"a": 1}
 	v, ok := m["a"]
-	if got := OfOk(v, ok); got.Get() != 1 || !got.IsPresent() {
+	if got := OfOk(v, ok); got.OrZero() != 1 || !got.IsPresent() {
 		t.Errorf("OfOk(present) = %v", got)
 	}
 	v, ok = m["b"]
@@ -46,7 +46,7 @@ func TestAccessors(t *testing.T) {
 	if empty.OrElseGet(func() int { return 7 }) != 7 {
 		t.Errorf("OrElseGet wrong")
 	}
-	if empty.Or(func() Optional[int] { return Of(3) }).Get() != 3 || full.Or(Empty[int]).Get() != 5 {
+	if empty.Or(func() Optional[int] { return Of(3) }).OrZero() != 3 || full.Or(Empty[int]).OrZero() != 5 {
 		t.Errorf("Or wrong")
 	}
 	if full.Filter(func(i int) bool { return i > 10 }).IsPresent() || !full.Filter(func(i int) bool { return i == 5 }).IsPresent() {
@@ -136,7 +136,7 @@ func TestJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"a":0,"b":null,"c":"x"}`), &d); err != nil {
 		t.Fatal(err)
 	}
-	if !d.A.IsPresent() || d.A.Get() != 0 || d.B.IsPresent() || d.C.Get() != "x" {
+	if !d.A.IsPresent() || d.A.OrZero() != 0 || d.B.IsPresent() || d.C.OrZero() != "x" {
 		t.Errorf("Unmarshal = %+v", d)
 	}
 	if err := json.Unmarshal([]byte(`{"a":"nope"}`), &d); err == nil {

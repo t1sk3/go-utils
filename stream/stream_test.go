@@ -45,7 +45,7 @@ func TestForEach(t *testing.T) {
 func TestFindFirst(t *testing.T) {
 	s := FromSlice([]int{10, 20, 30})
 	opt := s.FindFirst()
-	val, ok := opt.Get(), opt.IsPresent()
+	val, ok := opt.OrZero(), opt.IsPresent()
 	if !ok || val != 10 {
 		t.Errorf("FindFirst failed: got %v, want 10", val)
 	}
@@ -81,8 +81,8 @@ func TestFindLast(t *testing.T) {
 			if got.IsPresent() != tt.present {
 				t.Fatalf("IsPresent = %v, want %v", got.IsPresent(), tt.present)
 			}
-			if tt.present && got.Get() != tt.want {
-				t.Errorf("Get = %d, want %d", got.Get(), tt.want)
+			if tt.present && got.OrZero() != tt.want {
+				t.Errorf("Get = %d, want %d", got.OrZero(), tt.want)
 			}
 		})
 	}
@@ -91,7 +91,7 @@ func TestFindLast(t *testing.T) {
 func TestFindAny(t *testing.T) {
 	s := FromSlice([]int{42})
 	opt := s.FindAny()
-	val, ok := opt.Get(), opt.IsPresent()
+	val, ok := opt.OrZero(), opt.IsPresent()
 	if !ok || val != 42 {
 		t.Errorf("FindAny failed: got %v, want 42", val)
 	}
@@ -155,7 +155,7 @@ func TestCount(t *testing.T) {
 func TestMin(t *testing.T) {
 	s := FromSlice([]int{5, 2, 8, 1})
 	min := s.Min(func(a, b int) int { return a - b })
-	val, ok := min.Get(), min.IsPresent()
+	val, ok := min.OrZero(), min.IsPresent()
 	if !ok || val != 1 {
 		t.Errorf("Min failed: got %v, want 1", val)
 	}
@@ -164,7 +164,7 @@ func TestMin(t *testing.T) {
 func TestMax(t *testing.T) {
 	s := FromSlice([]int{5, 2, 8, 1})
 	max := s.Max(func(a, b int) int { return a - b })
-	val, ok := max.Get(), max.IsPresent()
+	val, ok := max.OrZero(), max.IsPresent()
 	if !ok || val != 8 {
 		t.Errorf("Max failed: got %v, want 8", val)
 	}
@@ -191,7 +191,7 @@ func TestSkip(t *testing.T) {
 func TestReduce(t *testing.T) {
 	s := FromSlice([]int{1, 2, 3, 4})
 	reduced := s.Reduce(func(a, b int) int { return a + b })
-	val, ok := reduced.Get(), reduced.IsPresent()
+	val, ok := reduced.OrZero(), reduced.IsPresent()
 	if !ok || val != 10 {
 		t.Errorf("Reduce failed: got %v, want 10", val)
 	}
@@ -211,7 +211,7 @@ func TestFilterMapReduce(t *testing.T) {
 		Filter(func(i int) bool { return i%2 == 0 }).
 		Map(func(i int) int { return i * 10 }).
 		Reduce(func(a, b int) int { return a + b })
-	if result.Get() != 120 {
-		t.Errorf("Combined Filter, Map, Reduce failed: got %d, want 120", result.Get())
+	if result.OrZero() != 120 {
+		t.Errorf("Combined Filter, Map, Reduce failed: got %d, want 120", result.OrZero())
 	}
 }

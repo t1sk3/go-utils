@@ -42,7 +42,7 @@ func TestLazy_ShortCircuitTerminals(t *testing.T) {
 		t.Errorf("AllMatch pulled %d, want 3", pulled)
 	}
 	pulled = 0
-	if v := s.FindFirst().Get(); v != 1 || pulled != 1 {
+	if v := s.FindFirst().OrZero(); v != 1 || pulled != 1 {
 		t.Errorf("FindFirst = %d after %d pulls, want 1 after 1", v, pulled)
 	}
 }
@@ -163,10 +163,10 @@ func TestGenericFunctions(t *testing.T) {
 	if got := Sum(Of(1.5, 2.5)); got != 4 {
 		t.Errorf("Sum = %v, want 4", got)
 	}
-	if got := Min(words).Get(); got != "fun" {
+	if got := Min(words).OrZero(); got != "fun" {
 		t.Errorf("Min = %q", got)
 	}
-	if got := Max(Of(3, 9, 2)).Get(); got != 9 {
+	if got := Max(Of(3, 9, 2)).OrZero(); got != 9 {
 		t.Errorf("Max = %d", got)
 	}
 	if Min(Empty[int]()).IsPresent() {

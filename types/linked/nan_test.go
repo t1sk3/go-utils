@@ -122,3 +122,15 @@ func TestLookupsDoNotFindNaN(t *testing.T) {
 		t.Error("Clear left a NaN key behind")
 	}
 }
+
+// Add and Remove count NaNs the way set.Set does: each NaN added is new, and none can
+// be removed.
+func TestSetCountsNaN(t *testing.T) {
+	s := NewSet[float64]()
+	if n := s.Add(math.NaN(), math.NaN(), 1); n != 3 {
+		t.Errorf("Add(NaN, NaN, 1) = %d, want 3", n)
+	}
+	if n := s.Remove(math.NaN(), 1); n != 1 {
+		t.Errorf("Remove(NaN, 1) = %d, want 1", n)
+	}
+}

@@ -32,19 +32,28 @@ func NewOrderedSet[T cmp.Ordered](values ...T) *Set[T] {
 	return NewSet(cmp.Compare[T], values...)
 }
 
-// Add adds the given values. A value that compares equal to one already in s is
-// ignored, so the existing value stays.
-func (s *Set[T]) Add(values ...T) {
+// Add adds the given values and returns how many were not already present. A value
+// that compares equal to one already in s is ignored, so the existing value stays.
+func (s *Set[T]) Add(values ...T) int {
+	added := 0
 	for _, v := range values {
-		s.m.Put(v, struct{}{})
+		if s.m.Put(v, struct{}{}).IsEmpty() {
+			added++
+		}
 	}
+	return added
 }
 
-// Remove removes the given values. Values that are not in s are ignored.
-func (s *Set[T]) Remove(values ...T) {
+// Remove removes the given values and returns how many were present. Values that are
+// not in s are ignored.
+func (s *Set[T]) Remove(values ...T) int {
+	removed := 0
 	for _, v := range values {
-		s.m.Remove(v)
+		if s.m.Remove(v).IsPresent() {
+			removed++
+		}
 	}
+	return removed
 }
 
 // Has reports whether v is in s.

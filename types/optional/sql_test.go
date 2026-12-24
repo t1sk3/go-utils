@@ -36,7 +36,7 @@ func TestScan(t *testing.T) {
 
 	// T implementing sql.Scanner itself.
 	var ns Optional[sql.NullString]
-	if err := ns.Scan("x"); err != nil || ns.Get() != (sql.NullString{String: "x", Valid: true}) {
+	if err := ns.Scan("x"); err != nil || ns.OrZero() != (sql.NullString{String: "x", Valid: true}) {
 		t.Errorf("Scan into a Scanner type = %v, %v", ns, err)
 	}
 }
@@ -87,7 +87,7 @@ func TestNullKeepsOptionalBehaviour(t *testing.T) {
 		t.Errorf("Marshal Null = %s", data)
 	}
 	var r row
-	if err := json.Unmarshal([]byte(`{"Email":"x"}`), &r); err != nil || r.Email.Get() != "x" {
+	if err := json.Unmarshal([]byte(`{"Email":"x"}`), &r); err != nil || r.Email.OrZero() != "x" {
 		t.Errorf("Unmarshal Null = %v, %v", r, err)
 	}
 }
