@@ -9,6 +9,10 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `types/bimap`: `BiMap[K, V]`, a one-to-one map that looks up from either side. Ported
+  from v0.7.0, with fixes: `Put` with a NaN key or value broke the one-to-one invariant
+  and now panics instead, and a `Put` that panicked on an unhashable value left the two
+  directions out of step.
 - `stream.ParallelStream`: `WithContext`, which stops reading the source and starting
   stage calls once a context ends, and `Unordered`, which passes results on as they
   finish instead of in source order. Ported from v0.7.0.

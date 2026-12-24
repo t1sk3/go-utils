@@ -50,6 +50,7 @@ top := stream.FromMap(counts).
 | [`deque`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque) | `Deque[T]`, a double-ended queue, also a FIFO queue or a stack |
 | [`pq`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq) | `Queue[T]`, a priority queue ordered by a comparator |
 | [`sorted`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted) | `Map[K, V]` and `Set[T]` in comparator order, with floor, ceiling and range queries |
+| [`bimap`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/bimap) | `BiMap[K, V]`, a one-to-one map looked up from either side |
 | [`linked`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked) | `Map[K, V]` and `Set[T]` in insertion order, and an `LRU` cache built on them |
 | [`pair`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair), [`triple`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/triple) | Two or three values of possibly different types |
 | [`vector`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector) | `VecN[T]` of any dimension, and `Vec2[T]`, `Vec3[T]` and `Vec4[T]` |
@@ -257,6 +258,22 @@ if cache.Len() > limit {
 **Caveat:** not safe for concurrent use; guard a shared cache with a mutex.
 
 Reference: [`linked` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked)
+
+### bimap
+
+`BiMap[K, V]` keeps a one-to-one mapping and looks it up from either side in constant
+time; a `Put` that reuses a key or a value replaces the old pair.
+
+```go
+var codes bimap.BiMap[string, int]
+codes.Put("NL", 31)
+country := codes.GetKey(31).OrElse("") // "NL"
+```
+
+**Caveat:** a NaN key or value is rejected with a panic, since it could never be found
+again. Not safe for concurrent use.
+
+Reference: [`bimap` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/bimap)
 
 ### pair and triple
 
