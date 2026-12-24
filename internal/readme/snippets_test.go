@@ -19,6 +19,7 @@ import (
 	"github.com/t1sk3/go-utils/types/constraints"
 	"github.com/t1sk3/go-utils/types/deque"
 	"github.com/t1sk3/go-utils/types/linked"
+	"github.com/t1sk3/go-utils/types/multimap"
 	"github.com/t1sk3/go-utils/types/optional"
 	"github.com/t1sk3/go-utils/types/pair"
 	"github.com/t1sk3/go-utils/types/pq"
@@ -171,6 +172,13 @@ func ringSection(line string) {
 	_ = lines
 }
 
+func multimapSection(a, b Page) {
+	var byTag multimap.Multimap[string, Page]
+	byTag.Put("go", a, b)
+	goPages := byTag.Get("go") // [a b], in the order they were added
+	_ = goPages
+}
+
 func bimapSection() {
 	var codes bimap.BiMap[string, int]
 	codes.Put("NL", 31)
@@ -192,5 +200,5 @@ func Clamp[T constraints.Number](v, lo, hi T) T { return max(lo, min(v, hi)) }
 var _ = []any{
 	gettingStarted, streamSection, futureSection, concurrentSection, optionalSection,
 	resultSection, setSection, dequeSection, pqSection, sortedSection, linkedSection, pairSection,
-	ringSection, bimapSection, vectorSection, Clamp[int],
+	ringSection, multimapSection, bimapSection, vectorSection, Clamp[int],
 }

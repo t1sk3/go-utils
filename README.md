@@ -51,6 +51,7 @@ top := stream.FromMap(counts).
 | [`ring`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/ring) | `Ring[T]`, a fixed-size buffer that overwrites its oldest value |
 | [`pq`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq) | `Queue[T]`, a priority queue ordered by a comparator |
 | [`sorted`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted) | `Map[K, V]` and `Set[T]` in comparator order, with floor, ceiling and range queries |
+| [`multimap`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/multimap) | `Multimap[K, V]`, any number of values per key, in insertion order |
 | [`bimap`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/bimap) | `BiMap[K, V]`, a one-to-one map looked up from either side |
 | [`linked`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked) | `Map[K, V]` and `Set[T]` in insertion order, and an `LRU` cache built on them |
 | [`pair`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair), [`triple`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/triple) | Two or three values of possibly different types |
@@ -275,6 +276,22 @@ if cache.Len() > limit {
 **Caveat:** not safe for concurrent use; guard a shared cache with a mutex.
 
 Reference: [`linked` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked)
+
+### multimap
+
+`Multimap[K, V]` replaces the `map[K][]V` bookkeeping: appending to a missing key, and
+deleting a key when its last value goes. `Len` counts values, `KeyLen` keys.
+
+```go
+var byTag multimap.Multimap[string, Page]
+byTag.Put("go", a, b)
+goPages := byTag.Get("go") // [a b], in the order they were added
+```
+
+**Caveat:** `Get` returns the Multimap's own storage, valid until the next change; copy
+it to keep it. Not safe for concurrent use.
+
+Reference: [`multimap` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/multimap)
 
 ### bimap
 
