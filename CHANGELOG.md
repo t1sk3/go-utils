@@ -11,6 +11,9 @@ the module is at v0, so minor releases may break the API.
   component is infinite, as `Vec2`, `Vec3` and `math.Hypot` do.
 - `future.Any` returns the joined errors when every future has already failed, even if
   the context has ended. It used to return the context's error.
+- The `sorted` example in the README and package documentation used
+  `sorted.NewOrderedMap[time.Time, float64]()`, which does not compile because
+  `time.Time` is not `cmp.Ordered`. It now uses `sorted.NewMap[time.Time, float64](time.Time.Compare)`.
 - `concurrent.Map.ComputeIfAbsent` no longer leaves the Map read-locked when the lookup
   panics on an unhashable key. Every later write used to deadlock.
 - `future.All` and `future.Any` panic on the caller's goroutine for a nil `*Future`,
