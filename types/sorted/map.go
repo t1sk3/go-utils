@@ -4,7 +4,7 @@
 // Besides lookups, they answer questions a hash map cannot: the first and last
 // entries, the nearest entry to a key, and every entry in a range.
 //
-//	prices := sorted.NewOrderedMap[time.Time, float64]()
+//	prices := sorted.NewMap[time.Time, float64](time.Time.Compare)
 //	prices.Put(t, 9.99)
 //	latest := prices.Floor(now) // the most recent price at or before now
 //	for at, price := range prices.Range(start, end) { ... }
