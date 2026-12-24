@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# Build each module against its published requirements, as its users do, even if a
+# go.work file is ever present.
+env:
+  GOWORK: "off"
+
 jobs:
   test:
     name: Test (Go ${{ matrix.go }})
@@ -36,50 +41,32 @@ jobs:
             exit 1
           fi
 
-      # Modules that depend on this one ignore replace directives, so a replace would
-      # make the published module unbuildable.
-      - name: No replace directives
-        run: |
-          if grep -nE '^[[:space:]]*replace' go.mod; then
-            echo "Remove replace directives from go.mod."
-            exit 1
-          fi
-
-      # This repository is a single module. A go.mod in a subdirectory would split off
-      # a separate module that ./... silently skips and that needs its own tags.
-      - name: Single module
-        run: |
-          extra=$(find . -name go.mod -not -path ./go.mod)
-          if [ -n "$extra" ]; then
-            echo "Only the root go.mod is allowed, found:"
-            echo "$extra"
-            exit 1
-          fi
+      # Only the known modules exist, each requires only what it may depend on, and no
+      # go.mod has a replace directive: modules that depend on these ignore replace
+      # directives, so a replace would make a published module unbuildable.
+      - name: Module layout
+        run: scripts/check-modules.sh
 
       - name: Vet
-        run: go vet ./...
+        run: scripts/each-module.sh go vet ./...
 
       - name: Check go.mod is tidy
-        run: go mod tidy -diff
+        run: scripts/each-module.sh go mod tidy -diff
 
       - name: Build
-        run: go build ./...
+        run: scripts/each-module.sh go build ./...
 
       - name: Test
-        run: go test -race -cover ./...
+        run: scripts/each-module.sh go test -race -cover ./...
 
       - name: Benchmarks compile and run
-        run: go test -run '^$' -bench . -benchtime 1x ./...
+        run: scripts/each-module.sh go test -run '^$' -bench . -benchtime 1x ./...
 
       # Each fuzz target runs briefly against fresh inputs. The seed corpus already runs
       # as part of the tests above.
       - name: Fuzz
         if: matrix.go == 'stable'
-        run: |
-          go test ./types/sorted -run '^$' -fuzz '^FuzzMap$' -fuzztime 20s
-          go test ./types/linked -run '^$' -fuzz '^FuzzMap$' -fuzztime 20s
-          go test ./types/deque -run '^$' -fuzz '^FuzzDeque$' -fuzztime 20s
-          go test ./types/pq -run '^$' -fuzz '^FuzzQueue$' -fuzztime 20s
+        run: scripts/each-module.sh scripts/fuzz.sh 20s
 
   # int is 32 bits here, which the size arithmetic in stream.Range and friends has to
   # get right. The race detector does not support this platform.
@@ -94,7 +81,7 @@ jobs:
           go-version: stable
 
       - name: Test
-        run: GOARCH=386 go test ./...
+        run: GOARCH=386 scripts/each-module.sh go test ./...
 
   lint:
     name: Lint
@@ -107,17 +94,18 @@ jobs:
           go-version: stable
 
       - name: Staticcheck
-        run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+        run: scripts/each-module.sh go run honnef.co/go/tools/cmd/staticcheck@latest ./...
 
-      # The module has no dependencies, so this reports vulnerabilities in the parts of
-      # the standard library that the code calls.
+      # The modules have no third-party dependencies, so this reports vulnerabilities in
+      # the parts of the standard library that the code calls.
       - name: Govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        run: scripts/each-module.sh go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
-  # Informational only: this job always succeeds. It writes the exported API changes
-  # since the latest release to the job summary, so a reviewer can see whether a PR
-  # needs a minor version (incompatible changes) or a patch. apidiff runs with go run,
-  # so it never enters go.mod.
+  # Informational only: this job always succeeds. For each module it writes the
+  # exported API changes since that module's latest release to the job summary, so a
+  # reviewer can see whether a PR needs a minor version (incompatible changes) or a
+  # patch. The root module is released by vX.Y.Z tags, a nested module by dir/vX.Y.Z
+  # tags. apidiff runs with go run, so it never enters a go.mod.
   api:
     name: API changes (informational)
     if: github.event_name == 'pull_request'
@@ -125,40 +113,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The base is a release tag, so the tags and their history are needed.
+          # The bases are release tags, so the tags and their history are needed.
           fetch-depth: 0
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: stable
 
-      - name: Compare with the latest release
+      - name: Compare each module with its latest release
         env:
           APIDIFF: golang.org/x/exp/cmd/apidiff@v0.0.0-20261221221335-b60be12c2001
-          MODULE: github.com/t1sk3/go-utils
-        run: |
-          summary() { printf '%s\n' "$@" >> "$GITHUB_STEP_SUMMARY"; }
-          base=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
-          if [ -z "$base" ]; then
-            summary "No release tag to compare with."
-            exit 0
-          fi
-          git worktree add --quiet --detach "$RUNNER_TEMP/base" "$base"
-          if ! (cd "$RUNNER_TEMP/base" && go run "$APIDIFF" -m -w "$RUNNER_TEMP/base.api" "$MODULE") ||
-             ! go run "$APIDIFF" -m -w "$RUNNER_TEMP/head.api" "$MODULE" ||
-             ! go run "$APIDIFF" -m "$RUNNER_TEMP/base.api" "$RUNNER_TEMP/head.api" > "$RUNNER_TEMP/report.txt"; then
-            echo "::warning::apidiff could not compare the API with $base."
-            summary "apidiff could not compare the API with $base; see the job log."
-            exit 0
-          fi
-          summary "## API changes since $base" ""
-          if [ -s "$RUNNER_TEMP/report.txt" ]; then
-            summary '```' "$(cat "$RUNNER_TEMP/report.txt")" '```'
-          else
-            summary "No changes to the exported API."
-          fi
-          if grep -q '^Incompatible changes:' "$RUNNER_TEMP/report.txt"; then
-            echo "::notice::Incompatible API changes since $base: the next release needs a minor version. See the job summary."
-            summary "" "**Incompatible changes**: release this in a new minor version (v0.Y+1.0), not a patch."
-          fi
-          cat "$RUNNER_TEMP/report.txt"
+          ROOT: github.com/t1sk3/go-utils
+        run: scripts/api-diff.sh

@@ -1,14 +1,20 @@
 # Releasing
 
-This repository is a single Go module, `github.com/t1sk3/go-utils`, released by
-`vX.Y.Z` tags. All packages, including `types` and its subpackages, ship together in
-each release.
+This repository holds several Go modules, each released on its own. The root module,
+`github.com/t1sk3/go-utils`, is released by `vX.Y.Z` tags. A nested module is
+released by tags prefixed with its directory: `github.com/t1sk3/go-utils/core` by
+`core/vX.Y.Z`, and likewise for `collections`, `geometry` and `async`. Each module has
+its own CHANGELOG.md, and `scripts/check-modules.sh` lists the modules and what each may
+depend on.
 
-Never add a `replace` directive to `go.mod`: modules that depend on this one ignore
-it, so the published module would fail to build. CI rejects them.
+A module can only require versions of the others that are already published. To
+change two modules together, release the one that is depended on first, then update
+the other's requirement in a second pull request. Never query the module proxy for a
+version before its tag is pushed: the proxy can cache the "not found" answer.
 
-Do not add a `go.mod` to a subdirectory. That turns it into a separate module with
-its own `dir/vX.Y.Z` tags, which this repository moved away from in v0.5.1.
+Never add a `replace` directive to a `go.mod`: modules that depend on it ignore it,
+so the published module would fail to build. Never commit a `go.work`. CI rejects
+both, and builds every module with `GOWORK=off`, as its users do.
 
 ## Rules
 
@@ -34,19 +40,22 @@ its own `dir/vX.Y.Z` tags, which this repository moved away from in v0.5.1.
 
 1. In a pull request, rename the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md)
    to the new version and date, for example `## v0.7.3 (2026-12-24)`, and start a new
-   empty `Unreleased` section. Merge it once CI is green.
+   empty `Unreleased` section. For a nested module, edit that module's CHANGELOG.md.
+   Merge it once CI is green.
 
 2. Check out `main` exactly as it is on GitHub, and run the release check:
 
    ```bash
    git switch main && git pull --ff-only
-   scripts/release-check.sh v0.7.3
+   scripts/release-check.sh v0.7.3          # the root module
+   scripts/release-check.sh core/v0.1.0     # a nested module
    ```
 
-   It fails unless the version has the form `vX.Y.Z`, the tag exists neither locally
-   nor on `origin`, the working tree is clean, `HEAD` is `origin/main`, CHANGELOG.md has
-   a section for the version, and `go build`, `go vet`, `go mod tidy -diff` and
-   `go test -race` pass.
+   It fails unless the version has the form `vX.Y.Z`, the directory holds a module,
+   the tag exists neither locally nor on `origin`, the working tree is clean, `HEAD` is
+   `origin/main`, the module layout is valid, the module's CHANGELOG.md has a section
+   for the version, and, with `GOWORK=off`, `go build`, `go vet`, `go mod tidy -diff`
+   and `go test -race` pass in the module.
 
 3. Tag and push:
 
@@ -55,8 +64,10 @@ its own `dir/vX.Y.Z` tags, which this repository moved away from in v0.5.1.
    git push origin v0.7.3
    ```
 
-   The **Tag** workflow then checks that the tag is a valid semantic version, that it
-   points at a commit on `main`, and that CHANGELOG.md has its section. A pushed tag
+   For a nested module the tag is `core/v0.1.0`, for example. The **Tag** workflow
+   then checks that the tag ends in a valid semantic version, that its directory holds
+   a module, that it points at a commit on `main`, and that the module's CHANGELOG.md
+   has its section. A pushed tag
    cannot be taken back, so this only detects mistakes: if it fails, retract the
    version as described below.
 
@@ -64,6 +75,7 @@ its own `dir/vX.Y.Z` tags, which this repository moved away from in v0.5.1.
 
    ```bash
    GOPROXY=https://proxy.golang.org GO111MODULE=on go list -m github.com/t1sk3/go-utils@v0.7.3
+   GOPROXY=https://proxy.golang.org GO111MODULE=on go list -m github.com/t1sk3/go-utils/core@v0.1.0
    ```
 
    Or open `https://pkg.go.dev/github.com/t1sk3/go-utils@v0.7.3` and press **Request**.

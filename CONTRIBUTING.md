@@ -5,18 +5,21 @@ request needs, and what belongs in this module.
 
 ## Local checks
 
-You need Go 1.27 or later. CI runs all of these, and a pull request must pass them:
+You need Go 1.27 or later and jq. CI runs all of these, and a pull request must pass
+them. `scripts/each-module.sh` runs a command in every module with `GOWORK=off`:
 
 ```bash
-gofmt -l .                  # must print nothing
-go vet ./...
-go mod tidy -diff           # go.mod and go.sum must be tidy
-go build ./...
-go test -race -cover ./...
-go test -run '^$' -bench . -benchtime 1x ./...   # benchmarks still compile and run
-GOARCH=386 go test ./...    # 32-bit; on macOS, use GOOS=linux GOARCH=386 go vet ./... instead
-go run honnef.co/go/tools/cmd/staticcheck@latest ./...
-go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+gofmt -l .                                  # must print nothing
+scripts/check-modules.sh                    # module list, dependencies, no replace or go.work
+scripts/each-module.sh go vet ./...
+scripts/each-module.sh go mod tidy -diff    # go.mod and go.sum must be tidy
+scripts/each-module.sh go build ./...
+scripts/each-module.sh go test -race -cover ./...
+scripts/each-module.sh go test -run '^$' -bench . -benchtime 1x ./...
+scripts/each-module.sh scripts/fuzz.sh 20s  # every fuzz target, briefly
+GOARCH=386 scripts/each-module.sh go test ./...   # on macOS, GOOS=linux GOARCH=386 ... go vet ./...
+scripts/each-module.sh go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+scripts/each-module.sh go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 ```
 
 The README's Go snippets are compiled by `internal/readme`: if you change one, change its
@@ -43,8 +46,10 @@ benchstat old.txt new.txt
   API report against the latest release; if it lists incompatible changes, the
   *Compatibility* section must explain them.
 - **Do not weaken a test or a CI check** to get a pull request to pass.
-- **No dependencies.** The module imports only the standard library, has no `replace`
-  directives, and stays a single module with one `go.mod`.
+- **No dependencies.** Every module imports only the standard library and the go-utils
+  modules it may depend on (see `scripts/check-modules.sh`), and no `go.mod` has a
+  `replace` directive. Do not commit a `go.work`. A new module needs the same three
+  arguments as a new package, below.
 - Exported identifiers need doc comments that say what pkg.go.dev readers need: the zero
   value, whether copies share state, what nil does, when it panics, whether it is safe for
   concurrent use, in what order results come, and the complexity where it is not obvious.

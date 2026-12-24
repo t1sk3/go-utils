@@ -7,13 +7,15 @@ methods, so Go 1.27 is the minimum.
 ## Commands
 
 ```bash
-gofmt -l . && go vet ./... && go mod tidy -diff && go build ./...
-go test -race -cover ./...
-go test -run '^$' -bench . -benchtime 1x ./...        # benchmarks still run
-GOOS=linux GOARCH=386 go vet ./...                     # 32-bit; CI runs the 386 tests
-go run honnef.co/go/tools/cmd/staticcheck@latest ./...
-go run golang.org/x/vuln/cmd/govulncheck@latest ./...
-scripts/release-check.sh vX.Y.Z                        # before proposing a tag
+gofmt -l . && scripts/check-modules.sh
+scripts/each-module.sh go vet ./...                    # runs in every module, GOWORK=off
+scripts/each-module.sh go mod tidy -diff
+scripts/each-module.sh go test -race -cover ./...
+scripts/each-module.sh go test -run '^$' -bench . -benchtime 1x ./...
+GOOS=linux GOARCH=386 scripts/each-module.sh go vet ./...   # CI runs the 386 tests
+scripts/each-module.sh go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+scripts/each-module.sh go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+scripts/release-check.sh vX.Y.Z | core/vX.Y.Z          # before proposing a tag
 ```
 
 ## Rules
@@ -25,7 +27,8 @@ scripts/release-check.sh vX.Y.Z                        # before proposing a tag
 - Do not remove or rename an exported identifier, or change a signature, without
   approval. Check the CI "API changes" summary for incompatible changes.
 - Never skip, delete or weaken a test or CI check to get to green.
-- No dependencies, no `replace` directives, no second `go.mod`.
+- No third-party dependencies, no `replace` directives, no committed `go.work`, and no
+  module beyond those `scripts/check-modules.sh` allows.
 - Bug fixes start with a failing test. User-visible changes update `CHANGELOG.md` under
   `## Unreleased` in the same pull request.
 - Verify before you claim: run the command, and report what it printed.
