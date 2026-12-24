@@ -7,6 +7,10 @@ the module is at v0, so minor releases may break the API.
 
 ### Fixed
 
+- `vector.VecN` `Length` and `Distance` return `+Inf` instead of NaN when more than one
+  component is infinite, as `Vec2`, `Vec3` and `math.Hypot` do.
+- `future.Any` returns the joined errors when every future has already failed, even if
+  the context has ended. It used to return the context's error.
 - `concurrent.Map.ComputeIfAbsent` no longer leaves the Map read-locked when the lookup
   panics on an unhashable key. Every later write used to deadlock.
 - `future.All` and `future.Any` panic on the caller's goroutine for a nil `*Future`,
