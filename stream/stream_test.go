@@ -2,8 +2,11 @@ package stream
 
 import (
 	"reflect"
+	"slices"
 	"strconv"
 	"testing"
+
+	"github.com/t1sk3/go-utils/types/optional"
 )
 
 func TestFromSliceAndToSlice(t *testing.T) {
@@ -213,5 +216,97 @@ func TestFilterMapReduce(t *testing.T) {
 		Reduce(func(a, b int) int { return a + b })
 	if result.OrZero() != 120 {
 		t.Errorf("Combined Filter, Map, Reduce failed: got %d, want 120", result.OrZero())
+	}
+}
+
+func TestFromOptional(t *testing.T) {
+	if got := FromOptional(optional.Of(5)).ToSlice(); !slices.Equal(got, []int{5}) {
+		t.Errorf("present = %v", got)
+	}
+	if got := FromOptional(optional.Of(0)).Count(); got != 1 {
+		t.Errorf("a present zero value gave %d elements", got)
+	}
+	if got := FromOptional(optional.Empty[int]()).Count(); got != 0 {
+		t.Errorf("empty gave %d elements", got)
+	}
+}
+
+func TestOfNullable(t *testing.T) {
+	v := 5
+	s := OfNullable(&v)
+	v = 6 // The value was copied when the stream was built.
+	if got := s.ToSlice(); !slices.Equal(got, []int{5}) {
+		t.Errorf("non-nil = %v", got)
+	}
+	if got := OfNullable[int](nil).Count(); got != 0 {
+		t.Errorf("nil gave %d elements", got)
+	}
+}
+
+func TestIterateWhile(t *testing.T) {
+	below := func(limit int) func(int) bool { return func(i int) bool { return i < limit } }
+	double := func(i int) int { return i * 2 }
+	tests := []struct {
+		name string
+		s    Stream[int]
+		want []int
+	}{
+		{"stops at the predicate", IterateWhile(1, below(20), double), []int{1, 2, 4, 8, 16}},
+		{"seed fails", IterateWhile(100, below(20), double), []int{}},
+		{"limit stops first", IterateWhile(1, below(20), double).Limit(2), []int{1, 2}},
+	}
+	for _, tt := range tests {
+		if got := tt.s.ToSlice(); !slices.Equal(got, tt.want) {
+			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestIterateWhileIsReusableAndDoesNotOverstep(t *testing.T) {
+	nextCalls := 0
+	s := IterateWhile(0, func(i int) bool { return i < 2 }, func(i int) int { nextCalls++; return i + 1 })
+	if got := s.FindFirst().MustGet(); got != 0 || nextCalls != 0 {
+		t.Errorf("FindFirst = %d after %d calls to next", got, nextCalls)
+	}
+	if a, b := s.Count(), s.Count(); a != 2 || b != 2 {
+		t.Errorf("Count = %d then %d, want 2 each", a, b)
+	}
+}
+
+func TestAdditionsRejectNilFunctions(t *testing.T) {
+	inc := func(i int) int { return i + 1 }
+	always := func(int) bool { return true }
+	for name, f := range map[string]func(){
+		"IterateWhile hasNext": func() { IterateWhile(0, nil, inc) },
+		"IterateWhile next":    func() { IterateWhile(0, always, nil) },
+		"NilsFirst":            func() { NilsFirst[int](nil) },
+		"NilsLast":             func() { NilsLast[int](nil) },
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s did not panic", name)
+				}
+			}()
+			f()
+		}()
+	}
+}
+
+// The combinators keep their arguments, so changing the slice afterwards must not
+// change, or break, what they return.
+func TestVariadicArgumentsAreCopied(t *testing.T) {
+	preds := []func(int) bool{IsEven[int], IsPositive[int]}
+	and, or := And(preds...), Or(preds...)
+	preds[0], preds[1] = nil, nil
+	if !and(2) || and(3) || !or(3) || or(-1) {
+		t.Errorf("And or Or changed with the caller's slice")
+	}
+
+	streams := []Stream[int]{Of(1), Of(2)}
+	both := Concat(streams...)
+	streams[0] = Of(9)
+	if got := both.ToSlice(); !slices.Equal(got, []int{1, 2}) {
+		t.Errorf("Concat = %v after the caller's slice changed", got)
 	}
 }
