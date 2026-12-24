@@ -21,12 +21,14 @@ import (
 // Elements are compared the way map keys are. A NaN is not equal to itself, so every
 // NaN is kept, and if T is an interface type, an element holding something unhashable,
 // such as a slice, makes the terminal operation panic. Use DistinctBy with a key that
-// avoids both when that matters.
+// avoids both when that matters. Distinct remembers every element it has seen, so
+// memory grows with the number of distinct elements, including on an infinite stream.
 func Distinct[T comparable](s Stream[T]) Stream[T] {
 	return s.DistinctBy(func(v T) T { return v })
 }
 
-// Sum returns the sum of the elements of s, or zero for an empty stream.
+// Sum returns the sum of the elements of s, or zero for an empty stream. Integer sums
+// wrap around on overflow, as Go's + does.
 func Sum[T constraints.Number](s Stream[T]) T {
 	var total T
 	for v := range s.All() {
@@ -91,18 +93,23 @@ func Summarize[T constraints.Number](s Stream[T]) Summary[T] {
 	return sum
 }
 
-// Sort returns a Stream of the elements of s in ascending natural order. Use
-// Stream.Sorted for a custom ordering.
+// Sort returns a Stream of the elements of s in ascending natural order, as cmp.Compare
+// defines it, so NaNs come first. Use Stream.Sorted for a custom ordering. Like Sorted,
+// it buffers every element when the terminal operation starts, so the stream must be
+// finite, and sorting takes O(n log n) time.
 func Sort[T cmp.Ordered](s Stream[T]) Stream[T] {
 	return s.sortedWith(slices.Sort[[]T])
 }
 
-// Min returns the smallest element of s, or an empty Optional if s is empty.
+// Min returns the smallest element of s, or an empty Optional if s is empty. It follows
+// cmp.Compare, so a NaN is smaller than any other float.
 func Min[T cmp.Ordered](s Stream[T]) optional.Optional[T] {
 	return s.Min(cmp.Compare[T])
 }
 
-// Max returns the largest element of s, or an empty Optional if s is empty.
+// Max returns the largest element of s, or an empty Optional if s is empty. It follows
+// cmp.Compare, so a NaN is smaller than any other float and is only returned when every
+// element is NaN.
 func Max[T cmp.Ordered](s Stream[T]) optional.Optional[T] {
 	return s.Max(cmp.Compare[T])
 }

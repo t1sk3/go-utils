@@ -41,7 +41,8 @@ func (s Stream[T]) FlatMap[R any](mapper func(T) Stream[R]) Stream[R] {
 
 // DistinctBy returns a Stream of the elements whose key is not shared by an earlier
 // element, keeping the first occurrence of each key. Use it for element types that
-// are not comparable; for comparable ones, the Distinct function is shorter.
+// are not comparable; for comparable ones, the Distinct function is shorter. It
+// remembers every key it has seen, so memory grows with the number of distinct keys.
 func (s Stream[T]) DistinctBy[K comparable](key func(T) K) Stream[T] {
 	checkFunc(key == nil, "DistinctBy")
 	src := s.All()

@@ -21,8 +21,10 @@
 // time linear in Len instead of constant time. If K is an interface type, a key holding
 // something unhashable, such as a slice, makes the method panic.
 //
-// The zero values are empty and ready to use. A Map or Set must not be copied after
-// first use, and neither is safe for concurrent use without external locking.
+// The zero values are empty and ready to use. Both types are used through pointers,
+// which NewMap, NewSet and CollectSet return: unlike set.Set, they are not value types,
+// and a Map or Set must not be copied after first use. Use Clone for a copy. Neither
+// is safe for concurrent use without external locking.
 package linked
 
 import (

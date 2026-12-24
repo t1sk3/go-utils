@@ -15,9 +15,20 @@
 // Equal, and iterates with All. Add, Remove, RemoveIf and RetainAll return how many
 // values they changed. A Set encodes to JSON as an array in a stable order.
 //
-// Like a map, a Set refers to shared storage: copying a non-empty Set gives a second
-// handle to the same elements. Use Clone for an independent copy. A Set is not safe
-// for concurrent use without external locking.
+// A Set is a value type that, like a map, refers to shared storage: assigning a Set or
+// passing it to a function gives a second handle to the same elements, and Add, Remove
+// or Clear through either handle is seen by both. Use Clone for an independent copy.
+// The exception is the zero value, which has no storage until its first Add: copies of
+// an empty zero-value Set do not share, and each allocates its own storage when added
+// to. Of and Collect always allocate, so even an empty Set from them shares.
+// UnmarshalJSON gives its Set new storage, so earlier copies keep the old contents.
+// This is why Add, Remove and the other changing methods have pointer receivers, while
+// the queries take a Set by value.
+//
+// Has, Add and Remove take constant expected time per value; Union, Intersection,
+// Difference, Equal and the subset tests take time linear in the sizes involved. A Set
+// is not safe for concurrent use without external locking; like a map, it can be read
+// from several goroutines at once while nobody changes it.
 package set
 
 import (

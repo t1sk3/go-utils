@@ -123,6 +123,14 @@
 //     Folding, GroupingBy, PartitioningBy, Mapping, FlatMapping, Filtering,
 //     CollectingAndThen, Teeing, and NewCollector for your own.
 //
+// # Arguments
+//
+// Functions passed to a Stream must not be nil, and counts and sizes must be in range
+// (Limit and Skip take n >= 0; Chunk, Window, Parallel and MapConcurrent take n > 0).
+// A violation panics when the stage is built, not later in the terminal operation.
+// A panic inside a function you pass propagates to the caller of the terminal
+// operation, as it would from a loop.
+//
 // # Reuse
 //
 // Streams are values and every operation returns a new Stream, so a Stream can be
@@ -471,7 +479,9 @@ func (s Stream[T]) DropWhile(predicate func(T) bool) Stream[T] {
 // Sorted returns a Stream of the elements in the order defined by comparator, which
 // returns a negative number when a < b, zero when a == b and a positive number when
 // a > b (cmp.Compare and strings.Compare are suitable). The sort is stable. To sort
-// ordered types in their natural order, use the package-level Sort function.
+// ordered types in their natural order, use the package-level Sort function. Sorted
+// buffers every element when the terminal operation starts, so the stream must be
+// finite; sorting takes O(n log n) time.
 func (s Stream[T]) Sorted(comparator func(a, b T) int) Stream[T] {
 	checkFunc(comparator == nil, "Sorted")
 	return s.sortedWith(func(buf []T) { slices.SortStableFunc(buf, comparator) })

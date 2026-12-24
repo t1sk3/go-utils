@@ -10,9 +10,12 @@
 //	for at, price := range prices.Range(start, end) { ... }
 //
 // Lookups, insertions and removals take logarithmic time. Both types are backed by an
-// AVL tree. They must be created with a constructor, and they are not safe for
-// concurrent use without external locking. The comparator must define a consistent
-// total order, and keys must not be changed in a way that affects it while stored.
+// AVL tree. They must be created with a constructor: the zero value has no comparator,
+// and adding to it panics. The constructors return a pointer, and both types are used
+// through it: unlike set.Set, they are not value types, and a Map or Set must not be
+// copied. Use Clone for a copy. They are not safe for concurrent use without external
+// locking. The comparator must define a consistent total order, and keys must not be
+// changed in a way that affects it while stored.
 package sorted
 
 import (
@@ -47,7 +50,9 @@ func NewMap[K, V any](compare func(a, b K) int) *Map[K, V] {
 	return &Map[K, V]{compare: compare}
 }
 
-// NewOrderedMap returns an empty Map ordered by the natural order of its keys.
+// NewOrderedMap returns an empty Map ordered by the natural order of its keys, as
+// cmp.Compare defines it: a NaN key sorts before every other key, and all NaNs are
+// the same key.
 func NewOrderedMap[K cmp.Ordered, V any]() *Map[K, V] {
 	return NewMap[K, V](cmp.Compare[K])
 }
@@ -239,7 +244,8 @@ func (m *Map[K, V]) Values() iter.Seq[V] {
 }
 
 // Range returns an iterator over the entries with keys from from (inclusive) to to
-// (exclusive), in ascending order. It is empty if from is not less than to. m must not
+// (exclusive), in ascending order. It is empty if from is not less than to. It visits
+// only the part of the tree in range, so k entries take O(log n + k) time. m must not
 // be modified during iteration.
 func (m *Map[K, V]) Range(from, to K) iter.Seq2[K, V] {
 	return func(yield func(K, V) bool) {

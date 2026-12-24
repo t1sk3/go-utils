@@ -6,15 +6,17 @@
 // it, a max-heap. Push and Pop take logarithmic time, Peek constant time, and New
 // heapifies its initial values in linear time. Drain pops in priority order.
 //
-//	tasks := pq.New(func(a, b Task) int { return cmp.Compare(a.Deadline, b.Deadline) })
+//	tasks := pq.New(func(a, b Task) int { return a.Deadline.Compare(b.Deadline) })
 //	tasks.Push(t1, t2)
 //	next, ok := tasks.Pop().Value()
 //
 // Elements that compare equal come out in an unspecified order. If insertion order
 // matters, break ties with a sequence number in the comparator.
 //
-// A Queue must be created with New. It is not safe for concurrent use without
-// external locking.
+// A Queue must be created with New: the zero value has no comparator, and using it
+// panics. Use a Queue through its pointer and Clone it for an independent copy. It is
+// not safe for concurrent use without external locking. A panic in the comparator
+// can leave the heap out of order.
 package pq
 
 import (

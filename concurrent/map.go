@@ -5,6 +5,9 @@
 // while running a function. It differs in how it works: a single read-write lock guards
 // the whole map, so writers do not scale across many cores. For read-mostly maps with
 // stable keys and no compound updates, prefer sync.Map.
+//
+// Get, Has, Put, PutIfAbsent, Remove, Len and the compound updates take constant
+// expected time, as for a built-in map; All and Snapshot copy every entry.
 package concurrent
 
 import (
@@ -28,7 +31,8 @@ import (
 // would deadlock. For a slow load, such as parsing a template or a network call, look
 // the key up with Get, compute the value without the lock, and store it with
 // PutIfAbsent, which keeps whichever value arrived first and returns it; the value may
-// then be computed more than once.
+// then be computed more than once. If one of these functions panics, the panic
+// reaches the caller and the Map is left unchanged and usable.
 type Map[K comparable, V any] struct {
 	mu sync.RWMutex
 	m  map[K]V
