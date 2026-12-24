@@ -1,7 +1,9 @@
 # Contributing
 
 Thanks for helping. This file covers how to check a change locally, what a pull
-request needs, and what belongs in this module.
+request needs, and what belongs in these modules. The repository holds five modules:
+the root (`stream`), `core`, `collections`, `geometry` and `async`; README.md lists
+what each contains and may depend on.
 
 ## Local checks
 
@@ -22,8 +24,10 @@ scripts/each-module.sh go run honnef.co/go/tools/cmd/staticcheck@latest ./...
 scripts/each-module.sh go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 ```
 
-The README's Go snippets are compiled by `internal/readme`: if you change one, change its
-copy in `internal/readme/snippets_test.go` too, or `go test ./internal/readme` fails.
+Each module's README Go snippets are compiled by that module's `internal/readme`: if you
+change one, change its copy in `internal/readme/snippets_test.go` too, or
+`go test ./internal/readme` fails in that module. The root README's snippets may use
+only the root module and what it requires (core and collections).
 
 For performance work, compare with [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat):
 
@@ -37,8 +41,8 @@ benchstat old.txt new.txt
 - **One concern per pull request.** A fix, a feature and a refactor are three pull
   requests. Name the branch `fix/…`, `feat/…`, `docs/…`, `test/…` or `ci/…`.
 - **A bug fix starts with a failing test** that the fix makes pass.
-- **Update `CHANGELOG.md`** under `## Unreleased` in the same pull request as any change a
-  user could notice. A breaking change says how to adapt.
+- **Update the module's `CHANGELOG.md`** under `## Unreleased` in the same pull request as
+  any change a user could notice. A breaking change says how to adapt.
 - **Write imperative, specific commit subjects**, such as "Stop PopFirst looping on NaN
   keys", not "fix bug".
 - **Describe the pull request** with four headings: *Problem*, *Change*, *How it was
@@ -88,7 +92,7 @@ Releases follow [RELEASING.md](RELEASING.md). Report security problems as descri
 
 ## Scope
 
-This module stays small on purpose: every package is code that has to be maintained,
+These modules stay small on purpose: every package is code that has to be maintained,
 documented and kept compatible. Before writing a new package or a large feature, open an
 issue that makes three arguments:
 

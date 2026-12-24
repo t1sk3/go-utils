@@ -112,6 +112,12 @@ Never delete or move the bad tag instead: the proxy keeps serving it either way.
 
 ## History
 
+Up to v0.8.0, the root module held every package, under `types/`, `future` and
+`concurrent`. v0.9.0 moved them to `core`, `collections`, `geometry` and `async`, each
+first released as v0.1.0, with new import paths. The new paths differ from the old
+ones, so a build that still includes an older root version gets no "ambiguous import"
+errors. For the same reason, never create a module at `/types` or `/stream`.
+
 Up to v0.5.0, `types` was a separate module, `github.com/t1sk3/go-utils/types`,
 released with `types/vX.Y.Z` tags. Those versions stay on the proxy. Users who still
 require that module should remove it with `go get github.com/t1sk3/go-utils/types@none`

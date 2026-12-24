@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/t1sk3/go-utils/types/optional"
+	"github.com/t1sk3/go-utils/core/optional"
 )
 
 func TestFromSliceAndToSlice(t *testing.T) {

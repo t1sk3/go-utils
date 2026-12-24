@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/t1sk3/go-utils/types/optional"
-	"github.com/t1sk3/go-utils/types/pair"
+	"github.com/t1sk3/go-utils/core/optional"
+	"github.com/t1sk3/go-utils/core/pair"
 )
 
 func TestSimpleCollectors(t *testing.T) {

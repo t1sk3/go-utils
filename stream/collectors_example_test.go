@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/t1sk3/go-utils/collections/set"
 	"github.com/t1sk3/go-utils/stream"
-	"github.com/t1sk3/go-utils/types/set"
 )
 
 func ExampleGroupingBy() {

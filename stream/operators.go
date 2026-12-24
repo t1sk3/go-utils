@@ -1,6 +1,6 @@
 package stream
 
-import "github.com/t1sk3/go-utils/types/constraints"
+import "github.com/t1sk3/go-utils/core/constraints"
 
 // This file holds ready-made binary operators for Fold, Reduce, Scan and Folding.
 // They can be passed directly and Go infers their type:

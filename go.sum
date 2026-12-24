@@ -1,0 +1,4 @@
+github.com/t1sk3/go-utils/collections v0.1.0 h1:SLgPolnGsCiHpL6b/8Y891jWFCsAE26sab/kFc2RtPw=
+github.com/t1sk3/go-utils/collections v0.1.0/go.mod h1:7OPfPNtQGbBLLFH3XFjVJ1AyQAoEtQGzLpGjuTb2ql0=
+github.com/t1sk3/go-utils/core v0.1.0 h1:OdsFZdIiws2/93bisE2DMbYii79Gl2VS4BxDV0gXT+c=
+github.com/t1sk3/go-utils/core v0.1.0/go.mod h1:AHUwpP3hkq6nGOPgnNs1CbVC+bPk4w/IY6+Mi46RPWI=
