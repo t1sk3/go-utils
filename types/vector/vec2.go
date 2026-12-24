@@ -126,32 +126,6 @@ func (v Vec2[T]) Lerp(o Vec2[T], t float64) Vec2[T] {
 	return Vec2[T]{lerp(v.X, o.X, t), lerp(v.Y, o.Y, t)}
 }
 
-// ClampLength returns v shortened to length limit if it is longer, keeping its
-// direction, and v itself otherwise.
-func (v Vec2[T]) ClampLength(limit float64) Vec2[T] {
-	k, ok := clampScale(v.Length(), limit)
-	if !ok {
-		return v
-	}
-	return Vec2[T]{T(float64(v.X) * k), T(float64(v.Y) * k)}
-}
-
-// Floor returns v with every component rounded down. Integer vectors are unchanged.
-func (v Vec2[T]) Floor() Vec2[T] {
-	return Vec2[T]{roundWith(v.X, math.Floor), roundWith(v.Y, math.Floor)}
-}
-
-// Ceil returns v with every component rounded up. Integer vectors are unchanged.
-func (v Vec2[T]) Ceil() Vec2[T] {
-	return Vec2[T]{roundWith(v.X, math.Ceil), roundWith(v.Y, math.Ceil)}
-}
-
-// Round returns v with every component rounded to the nearest integer, halves away
-// from zero. Integer vectors are unchanged.
-func (v Vec2[T]) Round() Vec2[T] {
-	return Vec2[T]{roundWith(v.X, math.Round), roundWith(v.Y, math.Round)}
-}
-
 // AngleTo returns the unsigned angle between v and o in radians, in [0, π]. It
 // returns 0 if either vector is zero. Use Cross for the direction of rotation.
 func (v Vec2[T]) AngleTo(o Vec2[T]) float64 {

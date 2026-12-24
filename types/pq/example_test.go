@@ -3,7 +3,6 @@ package pq_test
 import (
 	"cmp"
 	"fmt"
-	"slices"
 
 	"github.com/t1sk3/go-utils/types/pq"
 )
@@ -33,19 +32,4 @@ func ExampleQueue_Pop() {
 		fmt.Println(v)
 	}
 	// Output: 1
-}
-
-// The three largest values of a sequence, kept in a min-heap of three: PushPop drops
-// the smallest of the four.
-func ExampleQueue_PushPop() {
-	top := pq.NewMin[int]()
-	for _, v := range []int{4, 9, 1, 7, 3, 8, 2} {
-		if top.Len() < 3 {
-			top.Push(v)
-		} else {
-			top.PushPop(v)
-		}
-	}
-	fmt.Println(slices.Collect(top.Drain()))
-	// Output: [7 8 9]
 }

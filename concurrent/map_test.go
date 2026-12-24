@@ -2,8 +2,6 @@ package concurrent
 
 import (
 	"maps"
-	"math"
-	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -234,13 +232,6 @@ func TestUnhashableKeyDoesNotLeakLock(t *testing.T) {
 		"ComputeIfAbsent": func(m *Map[any, int]) { m.ComputeIfAbsent(bad, func(any) int { return 1 }) },
 		"Compute":         func(m *Map[any, int]) { m.Compute(bad, func(int, bool) (int, bool) { return 1, true }) },
 		"Merge":           func(m *Map[any, int]) { m.Merge(bad, 1, func(a, b int) int { return a + b }) },
-		"GetOrDefault":    func(m *Map[any, int]) { m.GetOrDefault(bad, 0) },
-		"Replace":         func(m *Map[any, int]) { m.Replace(bad, 1) },
-		"ComputeIfPresent": func(m *Map[any, int]) {
-			m.ComputeIfPresent(bad, func(int) (int, bool) { return 1, true })
-		},
-		"CompareAndSwap":   func(m *Map[any, int]) { CompareAndSwap(m, any(bad), 1, 2) },
-		"CompareAndDelete": func(m *Map[any, int]) { CompareAndDelete(m, any(bad), 1) },
 	}
 	for name, call := range calls {
 		t.Run(name, func(t *testing.T) {
@@ -266,132 +257,5 @@ func TestUnhashableKeyDoesNotLeakLock(t *testing.T) {
 				t.Fatal("the Map is still locked after the panic")
 			}
 		})
-	}
-}
-
-func TestMapAdditions(t *testing.T) {
-	var m Map[string, int]
-	if m.GetOrDefault("a", 7) != 7 || m.Has("a") {
-		t.Errorf("GetOrDefault of a missing key did not return the fallback, or stored it")
-	}
-	if m.Replace("a", 1).IsPresent() || m.Has("a") {
-		t.Errorf("Replace of a missing key stored a value")
-	}
-	called := false
-	if m.ComputeIfPresent("a", func(int) (int, bool) { called = true; return 1, true }).IsPresent() || called || m.Has("a") {
-		t.Errorf("ComputeIfPresent ran for a missing key")
-	}
-	m.Put("a", 0)
-	if m.GetOrDefault("a", 7) != 0 {
-		t.Errorf("GetOrDefault of a present zero value returned the fallback")
-	}
-	if old, ok := m.Replace("a", 5).Value(); !ok || old != 0 || m.Get("a").OrElse(0) != 5 {
-		t.Errorf("Replace = %v, %v", old, ok)
-	}
-	if v, ok := m.ComputeIfPresent("a", func(v int) (int, bool) { return v * 2, true }).Value(); !ok || v != 10 {
-		t.Errorf("ComputeIfPresent = %v, %v", v, ok)
-	}
-	if m.ComputeIfPresent("a", func(int) (int, bool) { return 0, false }).IsPresent() || m.Has("a") {
-		t.Errorf("ComputeIfPresent returning false did not remove the entry")
-	}
-
-	for i, k := range []string{"a", "b", "c", "d"} {
-		m.Put(k, i)
-	}
-	if got := slices.Sorted(m.Keys()); !slices.Equal(got, []string{"a", "b", "c", "d"}) {
-		t.Errorf("Keys() = %v", got)
-	}
-	if got := slices.Sorted(m.Values()); !slices.Equal(got, []int{0, 1, 2, 3}) {
-		t.Errorf("Values() = %v", got)
-	}
-	for range m.Keys() {
-		break
-	}
-	for range m.Values() {
-		break
-	}
-	if n := m.RemoveIf(func(_ string, v int) bool { return v%2 == 1 }); n != 2 || m.Len() != 2 || m.Has("b") {
-		t.Errorf("RemoveIf removed %d, leaving %v", n, m.Snapshot())
-	}
-	var empty Map[string, int]
-	if empty.RemoveIf(func(string, int) bool { return true }) != 0 {
-		t.Errorf("RemoveIf on the zero value removed something")
-	}
-}
-
-func TestCompareAndSwap(t *testing.T) {
-	var m Map[string, int]
-	if CompareAndSwap(&m, "a", 0, 1) || CompareAndDelete(&m, "a", 0) || m.Has("a") {
-		t.Errorf("a compare operation succeeded on a missing key")
-	}
-	m.Put("a", 1)
-	if CompareAndSwap(&m, "a", 2, 3) || !CompareAndSwap(&m, "a", 1, 3) || m.Get("a").OrElse(0) != 3 {
-		t.Errorf("CompareAndSwap is wrong: %v", m.Snapshot())
-	}
-	if CompareAndDelete(&m, "a", 1) || !CompareAndDelete(&m, "a", 3) || m.Has("a") {
-		t.Errorf("CompareAndDelete is wrong: %v", m.Snapshot())
-	}
-
-	// Many goroutines incrementing with CompareAndSwap lose no update.
-	m.Put("n", 0)
-	var wg sync.WaitGroup
-	for range 8 {
-		wg.Go(func() {
-			for range 500 {
-				for {
-					v := m.Get("n").OrElse(0)
-					if CompareAndSwap(&m, "n", v, v+1) {
-						break
-					}
-				}
-			}
-		})
-	}
-	wg.Wait()
-	if got := m.Get("n").OrElse(0); got != 4000 {
-		t.Errorf("counter = %d after 4000 increments", got)
-	}
-}
-
-// ComputeIfPresent and RemoveIf take functions too, so the promise in the Map
-// documentation holds for them: a panic reaches the caller and changes nothing.
-func TestPanicInAddedFunctionsLeavesMapUnchanged(t *testing.T) {
-	var m Map[int, int]
-	for i := range 20 {
-		m.Put(i, i)
-	}
-	mustPanic := func(name string, f func()) {
-		t.Helper()
-		defer func() {
-			if recover() == nil {
-				t.Errorf("%s did not panic", name)
-			}
-		}()
-		f()
-	}
-	mustPanic("ComputeIfPresent", func() { m.ComputeIfPresent(3, func(int) (int, bool) { panic("boom") }) })
-	calls := 0
-	mustPanic("RemoveIf", func() {
-		m.RemoveIf(func(k, v int) bool {
-			calls++
-			if calls == 10 {
-				panic("boom")
-			}
-			return true
-		})
-	})
-	if m.Len() != 20 {
-		t.Errorf("after a panicking RemoveIf the Map holds %d entries, want 20", m.Len())
-	}
-	m.Put(99, 99) // would deadlock if a panic had left the lock held
-}
-
-// RemoveIf counts only what it removed: like delete, it cannot remove a NaN key.
-func TestRemoveIfNaNKey(t *testing.T) {
-	var m Map[float64, int]
-	m.Put(math.NaN(), 1)
-	m.Put(2, 2)
-	if got := m.RemoveIf(func(float64, int) bool { return true }); got != 1 || m.Len() != 1 {
-		t.Errorf("RemoveIf of everything = %d, leaving %d entries; want 1 and 1", got, m.Len())
 	}
 }

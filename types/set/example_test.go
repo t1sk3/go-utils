@@ -36,20 +36,3 @@ func ExampleSet_RemoveIf() {
 	fmt.Println(removed, s)
 	// Output: 2 Set[1 3]
 }
-
-// Pop works through a Set that grows while it is processed, here the pages reachable
-// from "home".
-func ExampleSet_Pop() {
-	links := map[string][]string{"home": {"about", "blog"}, "blog": {"post", "home"}, "post": {"about"}}
-	seen := set.Of("home")
-	todo := set.Of("home")
-	for page, ok := todo.Pop().Value(); ok; page, ok = todo.Pop().Value() {
-		for _, next := range links[page] {
-			if seen.Add(next) == 1 {
-				todo.Add(next)
-			}
-		}
-	}
-	fmt.Println(seen)
-	// Output: Set[about blog home post]
-}

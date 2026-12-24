@@ -11,18 +11,16 @@
 // as a slice, makes the method panic.
 //
 // Besides Add, Has and Remove, a Set has the set operations Union, Intersection,
-// Difference and SymmetricDifference, the tests IsSubsetOf, IsSupersetOf, IsDisjoint,
-// Equal, HasAll and HasAny, iterates with All, and converts with ToSlice. AddSeq adds
-// the values of an iterator, and Pop takes out one value at a time. Add, Remove,
-// RemoveIf and RetainAll return how many values they changed. A Set encodes to JSON as
-// an array in a stable order.
+// Difference and SymmetricDifference, the tests IsSubsetOf, IsSupersetOf, IsDisjoint and
+// Equal, and iterates with All. Add, Remove, RemoveIf and RetainAll return how many
+// values they changed. A Set encodes to JSON as an array in a stable order.
 //
 // A Set is a value type that, like a map, refers to shared storage: assigning a Set or
 // passing it to a function gives a second handle to the same elements, and Add, Remove
 // or Clear through either handle is seen by both. Use Clone for an independent copy.
-// The exception is the zero value, which has no storage until its first Add or AddSeq:
-// copies of an empty zero-value Set do not share, and each allocates its own storage
-// when added to. Of and Collect always allocate, so even an empty Set from them shares.
+// The exception is the zero value, which has no storage until its first Add: copies of
+// an empty zero-value Set do not share, and each allocates its own storage when added
+// to. Of and Collect always allocate, so even an empty Set from them shares.
 // UnmarshalJSON gives its Set new storage, so earlier copies keep the old contents.
 // This is why Add, Remove and the other changing methods have pointer receivers, while
 // the queries take a Set by value.
@@ -41,8 +39,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-
-	"github.com/t1sk3/go-utils/types/optional"
 )
 
 // Set is an unordered collection of distinct values. See the package documentation.
@@ -79,49 +75,6 @@ func (s *Set[T]) Add(values ...T) int {
 		s.m[v] = struct{}{}
 	}
 	return len(s.m) - before
-}
-
-// AddSeq adds the values of seq to s and returns how many were not already present.
-func (s *Set[T]) AddSeq(seq iter.Seq[T]) int {
-	if s.m == nil {
-		s.m = make(map[T]struct{})
-	}
-	before := len(s.m)
-	for v := range seq {
-		s.m[v] = struct{}{}
-	}
-	return len(s.m) - before
-}
-
-// Pop removes and returns some value of s, or returns an empty Optional if s is empty.
-// Which value it picks is unspecified. It is the way to work through a Set that grows
-// while it is being processed, such as a set of items still to visit. It takes constant
-// time, except that popping a NaN, which delete cannot remove, takes time linear in Len.
-func (s *Set[T]) Pop() optional.Optional[T] {
-	for v := range s.m {
-		if v != v {
-			// delete cannot remove a value that is not equal to itself, such as NaN,
-			// but clear can. Empty the map and put back everything except this one
-			// occurrence. Reusing the map keeps it shared with copies of s.
-			rest := make([]T, 0, len(s.m)-1)
-			skipped := false
-			for u := range s.m {
-				if u != u && !skipped {
-					skipped = true
-					continue
-				}
-				rest = append(rest, u)
-			}
-			clear(s.m)
-			for _, u := range rest {
-				s.m[u] = struct{}{}
-			}
-			return optional.Of(v)
-		}
-		delete(s.m, v)
-		return optional.Of(v)
-	}
-	return optional.Empty[T]()
 }
 
 // Remove removes the given values from s and returns how many were present. Values
@@ -185,36 +138,6 @@ func (s *Set[T]) Clear() {
 func (s Set[T]) Has(v T) bool {
 	_, ok := s.m[v]
 	return ok
-}
-
-// HasAll reports whether every one of values is in s. It is true for no values.
-func (s Set[T]) HasAll(values ...T) bool {
-	for _, v := range values {
-		if _, ok := s.m[v]; !ok {
-			return false
-		}
-	}
-	return true
-}
-
-// HasAny reports whether at least one of values is in s. It is false for no values.
-func (s Set[T]) HasAny(values ...T) bool {
-	for _, v := range values {
-		if _, ok := s.m[v]; ok {
-			return true
-		}
-	}
-	return false
-}
-
-// ToSlice returns the values in a new slice, in no particular order. The result is
-// never nil. For a sorted slice, use slices.Sorted(s.All()).
-func (s Set[T]) ToSlice() []T {
-	out := make([]T, 0, len(s.m))
-	for v := range s.m {
-		out = append(out, v)
-	}
-	return out
 }
 
 // Len returns the number of values in s.

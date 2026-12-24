@@ -2,11 +2,9 @@
 // of any dimension, and Vec2 and Vec3, fixed-size vectors with X, Y and Z fields.
 //
 // All three are value types. Every operation returns a new vector and leaves its
-// receiver unchanged, so vectors can be shared freely; the one exception is VecN's
-// AddInPlace, SubInPlace and ScaleInPlace, which change v to avoid allocating. Vec2
-// and Vec3 are small comparable structs that never allocate and can be used as
-// map keys; VecN is a slice, so it can be indexed, ranged over and passed to the
-// slices package.
+// receiver unchanged, so vectors can be shared freely. Vec2 and Vec3 are small
+// comparable structs that never allocate and can be used as map keys; VecN is a
+// slice, so it can be indexed, ranged over and passed to the slices package.
 //
 // The element type T can be any integer or floating-point type. Arithmetic (Add, Sub,
 // Scale, Dot, Cross, ...) stays in T. Operations that are only defined over the reals
@@ -19,9 +17,7 @@
 //	dir := vector.Convert2[float64](grid).Normalize()  // (0.6, 0.8)
 //
 // Go has no subtyping, so Vec2 and Vec3 are separate types rather than kinds of VecN.
-// They share most methods, with Cross and Rotate for both and Perp and Angle for Vec2
-// only, and convert to and from VecN with ToN, ToVec2 and ToVec3. Vec2.Extend adds a
-// dimension.
+// They have the same methods, and convert to and from VecN with ToN, ToVec2 and ToVec3.
 //
 // Operations that combine two VecN values panic if their dimensions differ.
 // Dividing integer vectors by zero panics, as it does for plain integers.
@@ -217,60 +213,6 @@ func (v VecN[T]) Normalize() VecN[T] {
 // Values of t outside [0, 1] extrapolate.
 func (v VecN[T]) Lerp(o VecN[T], t float64) VecN[T] {
 	return v.zip(o, func(a, b T) T { return lerp(a, b, t) })
-}
-
-// ClampLength returns v shortened to length limit if it is longer, keeping its
-// direction, and v itself otherwise.
-func (v VecN[T]) ClampLength(limit float64) VecN[T] {
-	k, ok := clampScale(v.Length(), limit)
-	if !ok {
-		return v.Clone()
-	}
-	return v.mapc(func(a T) T { return T(float64(a) * k) })
-}
-
-// Floor returns v with every component rounded down. Integer vectors are unchanged.
-func (v VecN[T]) Floor() VecN[T] {
-	return v.mapc(func(a T) T { return roundWith(a, math.Floor) })
-}
-
-// Ceil returns v with every component rounded up. Integer vectors are unchanged.
-func (v VecN[T]) Ceil() VecN[T] {
-	return v.mapc(func(a T) T { return roundWith(a, math.Ceil) })
-}
-
-// Round returns v with every component rounded to the nearest integer, halves away
-// from zero. Integer vectors are unchanged.
-func (v VecN[T]) Round() VecN[T] {
-	return v.mapc(func(a T) T { return roundWith(a, math.Round) })
-}
-
-// AddInPlace adds o to v, changing v itself, and returns v. Unlike Add it allocates
-// nothing, which matters in loops over large vectors. The other methods never change
-// their receiver; only the InPlace ones do.
-func (v VecN[T]) AddInPlace(o VecN[T]) VecN[T] {
-	mustMatch(len(v), len(o))
-	for i := range v {
-		v[i] += o[i]
-	}
-	return v
-}
-
-// SubInPlace subtracts o from v, changing v itself, and returns v.
-func (v VecN[T]) SubInPlace(o VecN[T]) VecN[T] {
-	mustMatch(len(v), len(o))
-	for i := range v {
-		v[i] -= o[i]
-	}
-	return v
-}
-
-// ScaleInPlace multiplies v by the scalar s, changing v itself, and returns v.
-func (v VecN[T]) ScaleInPlace(s T) VecN[T] {
-	for i := range v {
-		v[i] *= s
-	}
-	return v
 }
 
 // AngleTo returns the angle between v and o in radians, in [0, π]. It returns 0 if
@@ -487,33 +429,6 @@ func angle(cos, la, lb float64) float64 {
 		return 0
 	}
 	return math.Acos(max(-1, min(1, cos)))
-}
-
-// isInteger reports whether T is an integer type, by checking whether it can hold a
-// fraction.
-func isInteger[T constraints.Number]() bool {
-	half := 0.5
-	return T(half) == 0
-}
-
-// roundWith applies f, one of math.Floor, math.Ceil and math.Round, to x. Integers are
-// returned as they are, without the detour through float64 that would lose precision
-// for large values.
-func roundWith[T constraints.Number](x T, f func(float64) float64) T {
-	if isInteger[T]() {
-		return x
-	}
-	return T(f(float64(x)))
-}
-
-// clampScale returns the factor that shortens a vector of the given length to at most
-// limit, and false if it is already short enough. A negative limit counts as zero.
-func clampScale(length, limit float64) (float64, bool) {
-	limit = max(limit, 0)
-	if !(length > limit) {
-		return 0, false
-	}
-	return limit / length, true
 }
 
 // unitDot returns the dot product of a/la and b/lb, the cosine of the angle between
