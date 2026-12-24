@@ -8,7 +8,9 @@ package pair
 import "fmt"
 
 // Pair holds two values. It is a plain value type, so it is comparable whenever A and
-// B are, and can be used as a map key.
+// B are, and can be used as a map key. The zero value holds the zero values of A and
+// B. Copies are independent, apart from values of reference types they hold, and a
+// Pair can be read from several goroutines at once.
 type Pair[A, B any] struct {
 	First  A
 	Second B

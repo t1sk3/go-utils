@@ -94,19 +94,6 @@ func TestOfNullable_ZeroValuePresent(t *testing.T) {
 	}
 }
 
-// Get is deprecated but kept; it behaves exactly like OrZero.
-func TestGet(t *testing.T) {
-	if got := Of(7).Get(); got != 7 {
-		t.Errorf("Of(7).Get() = %d, want 7", got)
-	}
-	if got := Empty[int]().Get(); got != 0 {
-		t.Errorf("Empty().Get() = %d, want 0", got)
-	}
-	if got := Of("").Get(); got != "" {
-		t.Errorf(`Of("").Get() = %q, want ""`, got)
-	}
-}
-
 func TestZeroValueIsEmpty(t *testing.T) {
 	var o Optional[string]
 	if o.IsPresent() || !o.IsEmpty() {

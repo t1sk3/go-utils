@@ -467,3 +467,17 @@ func TestProjectOrdinaryIsExact(t *testing.T) {
 		t.Errorf("VecN Project onto zero = %v", got)
 	}
 }
+
+func TestNaNComponents(t *testing.T) {
+	nan := math.NaN()
+	a, b := Of2(nan, 0.0), Of2(1.0, 0.0)
+	if !math.IsNaN(a.Length()) || !math.IsNaN(a.Distance(b)) || !math.IsNaN(a.AngleTo(b)) {
+		t.Errorf("Length, Distance, AngleTo = %v, %v, %v; want NaN", a.Length(), a.Distance(b), a.AngleTo(b))
+	}
+	if a.ApproxEqual(a, 1) || Of(nan).ApproxEqual(Of(nan), 1) {
+		t.Errorf("ApproxEqual is true for a NaN component")
+	}
+	if n := VecN[int](nil); n.Dim() != 0 {
+		t.Errorf("nil VecN has dimension %d", n.Dim())
+	}
+}

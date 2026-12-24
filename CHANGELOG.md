@@ -19,6 +19,8 @@ v0.7.0 is retracted.
 
 ### Removed
 
+- `optional.Optional.Get`, deprecated since v0.8.0. Use `OrZero`, which behaves the
+  same.
 - `types/triple`: removed with no replacement in this module. Use `pair.Pair` with a
   nested `Pair`, or better, a named struct.
 
@@ -31,6 +33,9 @@ v0.7.0 is retracted.
 
 ### Documentation
 
+- `optional`, `pair`, `vector`, `concurrent` and `future` now state their zero value,
+  copy and concurrency behaviour, and `concurrent.Map` and `vector` their NaN behaviour.
+  CONTRIBUTING.md records the API conventions.
 - Each package section of the README ends with a link to that package's reference on
   pkg.go.dev.
 
