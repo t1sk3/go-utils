@@ -92,6 +92,8 @@ pages, err := stream.FromSlice(urls).TryMapConcurrent(ctx, 8, fetch) // fetch(ct
 cancelled, so use them for computation. For I/O, use `TryMapConcurrent`: the first error
 cancels the context passed to the other calls and is returned.
 
+Reference: [`stream` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/stream)
+
 ### future
 
 `Go` runs a function on a new goroutine and returns a `Future[T]` of its result, which
@@ -112,6 +114,8 @@ o, err := orders.Get(ctx)
 **Caveat:** cancelling the context passed to `Get`, `All` or `Any` stops the wait, not
 the work. To cancel the work, have the function watch a context of its own, as above.
 
+Reference: [`future` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/future)
+
 ### concurrent
 
 `Map[K, V]` is safe for concurrent use and makes compound updates atomic:
@@ -128,6 +132,8 @@ hits.Merge(path, 1, func(a, b int) int { return a + b })
 `PutIfAbsent`. One lock guards the whole map, so prefer `sync.Map` for read-mostly
 maps that need no compound updates.
 
+Reference: [`concurrent` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/concurrent)
+
 ### optional
 
 `Optional[T]` is a plain value that never allocates. It marshals to JSON as its value
@@ -141,6 +147,8 @@ u, err := findUser(id).OrElseErr(ErrNotFound)
 
 **Caveat:** `Value() (T, bool)` rules out `driver.Valuer`, so write one to a database
 with `opt.SQL()` or declare the field as `optional.Null[T]`.
+
+Reference: [`optional` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/optional)
 
 ### set
 
@@ -159,6 +167,8 @@ independent copy. Copies of an empty zero-value `Set` do not share, because the 
 `Add` allocates the storage. NaN and other values not equal to themselves cannot be
 found or removed one by one.
 
+Reference: [`set` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/set)
+
 ### deque
 
 `Deque[T]` is a ring buffer with amortised constant-time pushes and pops at both ends.
@@ -171,6 +181,8 @@ next, ok := q.PopFront().Value() // FIFO; use PopBack for a stack
 
 **Caveat:** a `Deque` must not be copied after first use, so share it through a
 pointer. It is not safe for concurrent use.
+
+Reference: [`deque` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque)
 
 ### pq
 
@@ -185,6 +197,8 @@ next, ok := tasks.Pop().Value() // the earliest deadline
 **Caveat:** elements that compare equal come out in no particular order; break ties
 in the comparator if order matters.
 
+Reference: [`pq` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq)
+
 ### sorted
 
 `Map[K, V]` and `Set[T]` keep their contents in comparator order in an AVL tree, with
@@ -198,6 +212,8 @@ latest := prices.Floor(now) // the most recent price at or before now
 
 **Caveat:** create them with a constructor, as the zero value has no comparator.
 `NewOrderedMap` only works for `cmp.Ordered` keys, which `time.Time` is not.
+
+Reference: [`sorted` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted)
 
 ### linked
 
@@ -218,6 +234,8 @@ if cache.Len() > limit {
 
 **Caveat:** not safe for concurrent use; guard a shared cache with a mutex.
 
+Reference: [`linked` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked)
+
 ### pair and triple
 
 `pair.Pair[A, B]` and `triple.Triple[A, B, C]` hold two or three values. `Pair` is what
@@ -229,6 +247,8 @@ name, age := pair.Of("Ada", 36).Unpack()
 
 **Caveat:** the fields are named `First`, `Second` and `Third`; for anything that lives
 longer than an expression, a named struct reads better.
+
+Reference: [`pair` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair) · [`triple` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/triple)
 
 ### vector
 
@@ -246,6 +266,8 @@ normal := a.Sub(b).Cross(c.Sub(b)).Normalize() // Vec3
 with `Convert2`, `Convert3` or `Convert`. Combining `VecN`s of different dimensions
 panics.
 
+Reference: [`vector` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector)
+
 ### constraints
 
 Type constraints that use `~`, so named types such as `time.Duration` satisfy them.
@@ -256,6 +278,8 @@ func Clamp[T constraints.Number](v, lo, hi T) T { return max(lo, min(v, hi)) }
 
 **Caveat:** `cmp.Ordered` is often what you want instead. `Number` leaves out strings,
 and `Numeric` includes complex numbers, which cannot be ordered.
+
+Reference: [`constraints` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/constraints)
 
 ## Performance
 

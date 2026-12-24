@@ -7,6 +7,11 @@ v0.7.0 is retracted.
 
 ## Unreleased
 
+### Documentation
+
+- Each package section of the README ends with a link to that package's reference on
+  pkg.go.dev.
+
 ## v0.8.0 (2026-12-24)
 
 A minor release, because it changes four signatures. Upgrading from v0.7.x:
