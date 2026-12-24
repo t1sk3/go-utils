@@ -9,6 +9,10 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `deque.Deque`: `Set` replaces a value by position, `Rotate` turns the Deque, and
+  `MarshalJSON` and `UnmarshalJSON` encode it as a JSON array from front to back. Ported
+  from v0.7.0, with `MarshalJSON` taking the Deque by value, so that a struct holding a
+  Deque encodes it even when the struct is passed by value; v0.7.0 encoded it as `{}`.
 - `set.Set`: `AddSeq` adds the values of an iterator, `Pop` removes and returns one value,
   `HasAll` and `HasAny` test several values at once, and `ToSlice` returns the values as
   a slice. Ported from v0.7.0, with a fix: popping a NaN no longer gives the Set new
