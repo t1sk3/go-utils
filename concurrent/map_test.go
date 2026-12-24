@@ -2,6 +2,7 @@ package concurrent
 
 import (
 	"maps"
+	"math"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -257,5 +258,30 @@ func TestUnhashableKeyDoesNotLeakLock(t *testing.T) {
 				t.Fatal("the Map is still locked after the panic")
 			}
 		})
+	}
+}
+
+// A NaN key is never found again, but All, Len, Snapshot and Clear reach it.
+func TestMapNaNKeys(t *testing.T) {
+	var m Map[float64, int]
+	nan := math.NaN()
+	m.Put(nan, 1)
+	m.Put(nan, 2)
+	if m.Has(nan) || m.Get(nan).IsPresent() || m.Remove(nan).IsPresent() {
+		t.Errorf("a NaN key was found")
+	}
+	if m.Len() != 2 || len(m.Snapshot()) != 2 {
+		t.Errorf("Len = %d, Snapshot has %d entries; want 2 each", m.Len(), len(m.Snapshot()))
+	}
+	n := 0
+	for range m.All() {
+		n++
+	}
+	if n != 2 {
+		t.Errorf("All yielded %d entries, want 2", n)
+	}
+	m.Clear()
+	if m.Len() != 0 {
+		t.Errorf("Len after Clear = %d", m.Len())
 	}
 }

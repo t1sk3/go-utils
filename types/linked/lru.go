@@ -64,12 +64,14 @@ func (c *LRU[K, V]) Has(key K) bool {
 	return c.m.Has(key)
 }
 
-// Put sets the value for key and marks it as the most recently used. If that takes the
-// cache over its capacity, the least recently used entry is evicted.
-func (c *LRU[K, V]) Put(key K, value V) {
-	c.m.Put(key, value)
+// Put sets the value for key, marks it as the most recently used and returns the
+// previous value, if there was one. If that takes the cache over its capacity, the
+// least recently used entry is evicted.
+func (c *LRU[K, V]) Put(key K, value V) optional.Optional[V] {
+	old := c.m.Put(key, value)
 	c.m.MoveToBack(key)
 	c.evict()
+	return old
 }
 
 // Remove removes key and returns its value, if it was present.

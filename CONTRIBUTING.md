@@ -49,6 +49,35 @@ benchstat old.txt new.txt
   value, whether copies share state, what nil does, when it panics, whether it is safe for
   concurrent use, in what order results come, and the complexity where it is not obvious.
 
+## API conventions
+
+New and changed API follows what most packages already do:
+
+- **Constructors.** A package with one main type uses `Of(values...)` and
+  `Collect(seq)`, or `New(...)` when it needs arguments such as a comparator. A package
+  with several types names the type: `NewMap`, `NewSet`, `CollectSet`.
+- **Common methods.** Containers have `Len`, `Clear` and `All` (an `iter.Seq` or
+  `iter.Seq2`), and most have `IsEmpty` and `Clone` (a copy of the container, not of
+  the values). Ordered ones add `Backward`, and ordered maps `Keys` and `Values`.
+  `concurrent.Map.Snapshot` returns a built-in map instead of a `Clone`, because a copy
+  of a locked map is rarely what callers want.
+- **Lookups that may miss** return `optional.Optional`. Return `(T, bool)` only where a
+  standard interface or idiom expects it, as `PutIfAbsent` and `Optional.Value` do.
+  Index access out of range panics, as for slices (`Deque.At`).
+- **Mutators.** `Put` returns the previous value as an `Optional`. `Remove(key)` returns
+  the removed value as an `Optional`. `Add(values...)` and `Remove(values...)` on sets
+  return how many values changed. `Push` returns nothing.
+- **Documentation.** Each type's doc states the zero value, whether copies share state,
+  whether it is safe for concurrent use, how NaN keys and nil arguments behave, and
+  complexity where it is not obvious.
+- **Panics** are for programmer errors only, such as a nil function, a non-positive
+  size or a dimension mismatch. The message is `"pkg: Func requires ..."`, or describes
+  the bad value, as in `"deque: index 5 out of range with length 3"`. Errors use the
+  same `"pkg: "` prefix.
+- **JSON.** Types that hold data in an order JSON can represent (`optional`, `set`,
+  `linked`) implement `MarshalJSON` and `UnmarshalJSON` with a value receiver for
+  marshalling, so a struct holding the value encodes it too.
+
 Releases follow [RELEASING.md](RELEASING.md). Report security problems as described in
 [SECURITY.md](SECURITY.md), not in a public issue.
 

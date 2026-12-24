@@ -58,8 +58,9 @@ func (e *PanicError) Unwrap() error {
 }
 
 // Future is a value that a goroutine is computing. It is safe for concurrent use, and
-// its result can be read any number of times. Create one with Go, Completed or Failed:
-// the zero value never completes, so Get on it waits until its context ends.
+// its result can be read any number of times. Futures are used through pointers, which
+// may be copied and shared freely. Create one with Go, Completed or Failed: the zero
+// value never completes, so Get on it waits until its context ends.
 type Future[T any] struct {
 	done  chan struct{}
 	value T

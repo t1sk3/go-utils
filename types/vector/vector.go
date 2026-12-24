@@ -19,6 +19,12 @@
 // Go has no subtyping, so Vec2 and Vec3 are separate types rather than kinds of VecN.
 // They have the same methods, and convert to and from VecN with ToN, ToVec2 and ToVec3.
 //
+// The zero Vec2 and Vec3 are the zero vector. A nil VecN is a vector of dimension 0.
+// Vec2 and Vec3 can be read from several goroutines at once; so can a VecN, but
+// writing to its elements, like writing to any slice, needs exclusive access.
+// Components follow IEEE 754: a NaN component makes Length, Distance and AngleTo NaN,
+// and ApproxEqual false.
+//
 // Operations that combine two VecN values panic if their dimensions differ.
 // Dividing integer vectors by zero panics, as it does for plain integers.
 package vector

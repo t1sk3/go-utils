@@ -6,6 +6,10 @@
 // the whole map, so writers do not scale across many cores. For read-mostly maps with
 // stable keys and no compound updates, prefer sync.Map.
 //
+// Keys are compared the way map keys are. A NaN is not equal to itself, so each one
+// stored is a separate entry that Get, Has, Remove and the compound updates never find;
+// All, Snapshot, Len and Clear do reach it.
+//
 // Get, Has, Put, PutIfAbsent, Remove, Len and the compound updates take constant
 // expected time, as for a built-in map; All and Snapshot copy every entry.
 package concurrent

@@ -241,3 +241,17 @@ func TestLRUOnEvictPanic(t *testing.T) {
 		t.Errorf("after a panicking OnEvict the cache holds %d entries, b=%v a=%v", c.Len(), c.Has("b"), c.Has("a"))
 	}
 }
+
+func TestLRUPutReturnsPrevious(t *testing.T) {
+	c := NewLRU[string, int](2)
+	if old := c.Put("a", 1); old.IsPresent() {
+		t.Errorf("Put of a new key returned %v", old)
+	}
+	if old, ok := c.Put("a", 2).Value(); !ok || old != 1 {
+		t.Errorf("Put of an existing key returned %v, %v; want 1, true", old, ok)
+	}
+	c.Put("b", 3)
+	if old := c.Put("c", 4); old.IsPresent() {
+		t.Errorf("Put that evicts another key returned %v", old)
+	}
+}

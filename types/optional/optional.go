@@ -3,7 +3,9 @@
 // Optional is a small value type: creating, copying and querying one never allocates.
 // The zero value is an empty Optional, so it can be declared and used without
 // initialisation. Copies are independent, although a value of a reference type, such as
-// a pointer or slice, is shared as with any assignment.
+// a pointer or slice, is shared as with any assignment. Like any value, an Optional can
+// be read from several goroutines at once; Scan and UnmarshalJSON change it, so they
+// need exclusive access.
 //
 //	port := optional.OfOk(os.LookupEnv("PORT")).OrElse("8080")
 //	name := findUser(id).Map(User.Name).OrElse("anonymous")
@@ -81,18 +83,6 @@ func (o Optional[T]) IsPresent() bool {
 // IsEmpty reports whether no value is present.
 func (o Optional[T]) IsEmpty() bool {
 	return !o.present
-}
-
-// Get returns the contained value, or the zero value of T if the Optional is empty.
-//
-// Unlike Java's Optional.get, it does not fail on an empty Optional, so an absent
-// value and a present zero value look the same.
-//
-// Deprecated: The name suggests a value is always there. Use OrZero for the same
-// behaviour under a name that says what happens when empty, Value to tell an absent
-// value from a present zero value, or MustGet to panic when empty.
-func (o Optional[T]) Get() T {
-	return o.value
 }
 
 // OrZero returns the contained value, or the zero value of T if the Optional is empty.
