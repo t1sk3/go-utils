@@ -49,7 +49,7 @@ func TestVec4AgreesWithVecN(t *testing.T) {
 		"AngleTo":         {a.AngleTo(b), an.AngleTo(bn)},
 	}
 	for name, s := range scalars {
-		if math.Abs(s[0]-s[1]) > 1e-12 {
+		if !(math.Abs(s[0]-s[1]) <= 1e-12) {
 			t.Errorf("%s: Vec4 gives %v, VecN gives %v", name, s[0], s[1])
 		}
 	}
@@ -109,7 +109,7 @@ func TestSlerp(t *testing.T) {
 	// The length changes linearly while the direction turns evenly.
 	long := y.Scale(3)
 	third := x.Slerp(long, 1.0/3)
-	if math.Abs(third.Length()-(1+2.0/3)) > 1e-12 || math.Abs(x.AngleTo(third)-math.Pi/6) > 1e-12 {
+	if !(math.Abs(third.Length()-(1+2.0/3)) <= 1e-12) || !(math.Abs(x.AngleTo(third)-math.Pi/6) <= 1e-12) {
 		t.Errorf("Slerp a third of the way = %v, length %v, angle %v", third, third.Length(), x.AngleTo(third))
 	}
 	// No arc is defined for these, so Slerp falls back to Lerp.
@@ -161,7 +161,7 @@ func TestVec3Rotate(t *testing.T) {
 		t.Errorf("a third of a turn around the diagonal = %v, want the components shifted", got)
 	}
 	r := v.Rotate(axis, 0.7)
-	if math.Abs(r.Length()-v.Length()) > 1e-12 || math.Abs(r.Dot(axis)-v.Dot(axis)) > 1e-12 {
+	if !(math.Abs(r.Length()-v.Length()) <= 1e-12) || !(math.Abs(r.Dot(axis)-v.Dot(axis)) <= 1e-12) {
 		t.Errorf("Rotate changed the length or the component along the axis: %v", r)
 	}
 	if !r.Rotate(axis, -0.7).ApproxEqual(v, 1e-12) {
@@ -276,7 +276,7 @@ func TestVec4AgreesWithVec3AndVecN(t *testing.T) {
 	coord := func() float64 { return math.Round((r.Float64()*20-10)*4) / 4 }
 	same := func(a, b []float64) bool {
 		for i := range a {
-			if math.Abs(a[i]-b[i]) > 1e-9 {
+			if !(math.Abs(a[i]-b[i]) <= 1e-9) {
 				return false
 			}
 		}
