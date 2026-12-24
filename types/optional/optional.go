@@ -18,8 +18,10 @@
 // driver.Valuer:
 //
 //	var email optional.Optional[string]
-//	err := db.QueryRow("SELECT email FROM users WHERE id = $1", id).Scan(&email)
-//	_, err = db.Exec("UPDATE users SET email = $1 WHERE id = $2", email.SQL(), id)
+//	if err := db.QueryRow("SELECT email FROM users WHERE id = $1", id).Scan(&email); err != nil {
+//		return err
+//	}
+//	_, err := db.Exec("UPDATE users SET email = $1 WHERE id = $2", email.SQL(), id)
 package optional
 
 import (
