@@ -67,7 +67,7 @@ type Future[T any] struct {
 }
 
 // Go runs f on a new goroutine and returns a Future of its result. If f panics, the
-// Future completes with a *PanicError; so it does if f calls runtime.Goexit. Go panics
+// Future completes with a *PanicError, as it does if f calls runtime.Goexit. Go panics
 // if f is nil.
 func Go[T any](f func() (T, error)) *Future[T] {
 	if f == nil {
