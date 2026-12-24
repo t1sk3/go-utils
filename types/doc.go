@@ -7,6 +7,7 @@
 //   - [github.com/t1sk3/go-utils/types/optional]: Optional, a value that may be absent
 //   - [github.com/t1sk3/go-utils/types/result]: Result, a value or an error held as one value
 //   - [github.com/t1sk3/go-utils/types/deque]: Deque, a double-ended queue
+//   - [github.com/t1sk3/go-utils/types/ring]: Ring, a fixed-size buffer that overwrites its oldest value
 //   - [github.com/t1sk3/go-utils/types/pq]: Queue, a priority queue ordered by a comparator
 //   - [github.com/t1sk3/go-utils/types/pair]: Pair, two values of possibly different types
 //   - [github.com/t1sk3/go-utils/types/triple]: Triple, three values of possibly different types

@@ -9,6 +9,8 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `types/ring`: `Ring[T]`, a fixed-size buffer that overwrites its oldest value when
+  full. Ported from v0.7.0.
 - `types/bimap`: `BiMap[K, V]`, a one-to-one map that looks up from either side. Ported
   from v0.7.0, with fixes: `Put` with a NaN key or value broke the one-to-one invariant
   and now panics instead, and a `Put` that panicked on an unhashable value left the two

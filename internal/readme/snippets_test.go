@@ -23,6 +23,7 @@ import (
 	"github.com/t1sk3/go-utils/types/pair"
 	"github.com/t1sk3/go-utils/types/pq"
 	"github.com/t1sk3/go-utils/types/result"
+	"github.com/t1sk3/go-utils/types/ring"
 	"github.com/t1sk3/go-utils/types/set"
 	"github.com/t1sk3/go-utils/types/sorted"
 	"github.com/t1sk3/go-utils/types/vector"
@@ -163,6 +164,13 @@ func pairSection() {
 	_, _ = name, age
 }
 
+func ringSection(line string) {
+	recent := ring.New[string](100)
+	recent.Push(line)         // the 101st line pushes out the first
+	lines := recent.ToSlice() // oldest to newest
+	_ = lines
+}
+
 func bimapSection() {
 	var codes bimap.BiMap[string, int]
 	codes.Put("NL", 31)
@@ -184,5 +192,5 @@ func Clamp[T constraints.Number](v, lo, hi T) T { return max(lo, min(v, hi)) }
 var _ = []any{
 	gettingStarted, streamSection, futureSection, concurrentSection, optionalSection,
 	resultSection, setSection, dequeSection, pqSection, sortedSection, linkedSection, pairSection,
-	bimapSection, vectorSection, Clamp[int],
+	ringSection, bimapSection, vectorSection, Clamp[int],
 }
