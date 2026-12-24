@@ -56,9 +56,9 @@ New and changed API follows what most packages already do:
 - **Constructors.** A package with one main type uses `Of(values...)` and
   `Collect(seq)`, or `New(...)` when it needs arguments such as a comparator. A package
   with several types names the type: `NewMap`, `NewSet`, `CollectSet`.
-- **Common methods.** Containers have `Len`, `IsEmpty`, `Clear`, `Clone` (a deep copy of
-  the container, not of the values) and `All` (an `iter.Seq` or `iter.Seq2`), plus
-  `Backward` when they are ordered and `Keys` and `Values` for ordered maps.
+- **Common methods.** Containers have `Len`, `Clear` and `All` (an `iter.Seq` or
+  `iter.Seq2`), and most have `IsEmpty` and `Clone` (a copy of the container, not of
+  the values). Ordered ones add `Backward`, and ordered maps `Keys` and `Values`.
   `concurrent.Map.Snapshot` returns a built-in map instead of a `Clone`, because a copy
   of a locked map is rarely what callers want.
 - **Lookups that may miss** return `optional.Optional`. Return `(T, bool)` only where a
