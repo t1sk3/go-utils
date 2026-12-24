@@ -7,7 +7,8 @@
 #	scripts/each-module.sh go test -race ./...
 #
 # The modules are the directories that hold a go.mod, the root first. It runs the
-# command in all of them and fails if it failed in any.
+# command in all of them and fails if it failed in any. A command given as a path
+# from the repository root, such as scripts/fuzz.sh, works in every module.
 set -uo pipefail
 
 if [ $# -eq 0 ]; then
@@ -16,6 +17,12 @@ if [ $# -eq 0 ]; then
 fi
 cd "$(git rev-parse --show-toplevel)" || exit 1
 export GOWORK=off
+
+# A command given as a path relative to the repository root, such as scripts/fuzz.sh,
+# has to keep working inside each module directory.
+if [[ $1 == */* && $1 != /* && -e $1 ]]; then
+	set -- "$PWD/$1" "${@:2}"
+fi
 
 failed=()
 while IFS= read -r dir; do
