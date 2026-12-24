@@ -8,23 +8,18 @@ import (
 	"context"
 	"errors"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/t1sk3/go-utils/concurrent"
 	"github.com/t1sk3/go-utils/future"
-	"github.com/t1sk3/go-utils/types/bimap"
 	"github.com/t1sk3/go-utils/types/constraints"
 	"github.com/t1sk3/go-utils/types/deque"
 	"github.com/t1sk3/go-utils/types/linked"
-	"github.com/t1sk3/go-utils/types/multimap"
 	"github.com/t1sk3/go-utils/types/optional"
 	"github.com/t1sk3/go-utils/types/pair"
 	"github.com/t1sk3/go-utils/types/pq"
-	"github.com/t1sk3/go-utils/types/result"
-	"github.com/t1sk3/go-utils/types/ring"
 	"github.com/t1sk3/go-utils/types/set"
 	"github.com/t1sk3/go-utils/types/sorted"
 	"github.com/t1sk3/go-utils/types/vector"
@@ -110,15 +105,6 @@ func optionalSection(findUser func(int) optional.Optional[User], id int) {
 	_, _, _, _ = port, name, u, err
 }
 
-func resultSection(inputs []string, path string, parsePort func([]byte) (int, error)) {
-	outcomes := make([]result.Result[int], len(inputs))
-	for i, s := range inputs {
-		outcomes[i] = result.Of(strconv.Atoi(s))
-	}
-	port := result.Of(os.ReadFile(path)).FlatMap(parsePort).OrElse(8080)
-	_, _ = outcomes, port
-}
-
 func setSection(required, granted set.Set[string]) {
 	var seen set.Set[string] // the zero value is ready to use
 	seen.Add("a", "b")
@@ -165,27 +151,6 @@ func pairSection() {
 	_, _ = name, age
 }
 
-func ringSection(line string) {
-	recent := ring.New[string](100)
-	recent.Push(line)         // the 101st line pushes out the first
-	lines := recent.ToSlice() // oldest to newest
-	_ = lines
-}
-
-func multimapSection(a, b Page) {
-	var byTag multimap.Multimap[string, Page]
-	byTag.Put("go", a, b)
-	goPages := byTag.Get("go") // [a b], in the order they were added
-	_ = goPages
-}
-
-func bimapSection() {
-	var codes bimap.BiMap[string, int]
-	codes.Put("NL", 31)
-	country := codes.GetKey(31).OrElse("") // "NL"
-	_ = country
-}
-
 func vectorSection(vel vector.Vec2[float64], dt float64, a, b, c vector.Vec3[float64]) {
 	pos := vector.Of2(1.0, 2.0) // Vec2[float64]{X: 1, Y: 2}
 	pos = pos.Add(vel.Scale(dt))
@@ -199,6 +164,6 @@ func Clamp[T constraints.Number](v, lo, hi T) T { return max(lo, min(v, hi)) }
 // staticcheck quiet about them.
 var _ = []any{
 	gettingStarted, streamSection, futureSection, concurrentSection, optionalSection,
-	resultSection, setSection, dequeSection, pqSection, sortedSection, linkedSection, pairSection,
-	ringSection, multimapSection, bimapSection, vectorSection, Clamp[int],
+	setSection, dequeSection, pqSection, sortedSection, linkedSection, pairSection,
+	vectorSection, Clamp[int],
 }

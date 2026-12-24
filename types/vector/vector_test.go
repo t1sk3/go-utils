@@ -401,7 +401,6 @@ func TestAngleToLargeVectors(t *testing.T) {
 	got := map[string]float64{
 		"Vec2": Of2(k, k).AngleTo(Of2(k, 0)),
 		"Vec3": Of3(k, k, 0).AngleTo(Of3(k, 0, 0)),
-		"Vec4": Of4(k, k, 0, 0).AngleTo(Of4(k, 0, 0, 0)),
 		"VecN": VecN[float64]{k, k}.AngleTo(VecN[float64]{k, 0}),
 	}
 	for name, g := range got {
@@ -429,8 +428,6 @@ func TestProjectExtremeScales(t *testing.T) {
 			got["Vec2"] = []float64{p2.X, p2.Y}
 			p3 := Of3(c.v[0], c.v[1], 0).Project(Of3(c.o[0], c.o[1], 0))
 			got["Vec3"] = []float64{p3.X, p3.Y}
-			p4 := Of4(c.v[0], c.v[1], 0, 0).Project(Of4(c.o[0], c.o[1], 0, 0))
-			got["Vec4"] = []float64{p4.X, p4.Y}
 			got["VecN"] = VecN[float64]{c.v[0], c.v[1]}.Project(VecN[float64]{c.o[0], c.o[1]})
 			for name, g := range got {
 				if !close(g[0], c.want[0]) || !close(g[1], c.want[1]) {

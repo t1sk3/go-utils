@@ -3,7 +3,6 @@ package stream
 import (
 	"cmp"
 	"context"
-	"errors"
 	"math"
 	"math/rand/v2"
 	"runtime"
@@ -12,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/t1sk3/go-utils/types/pair"
-	"github.com/t1sk3/go-utils/types/result"
 )
 
 // lazy returns s as a stream that does not come straight from a slice, so that the
@@ -171,37 +169,6 @@ func TestZipWithUnzipFlatten(t *testing.T) {
 	if got := Flatten(nested).Limit(3).ToSlice(); !slices.Equal(got, []int{1, 2, 3}) {
 		t.Errorf("Flatten then Limit = %v", got)
 	}
-}
-
-func TestTryMapAndCollectResults(t *testing.T) {
-	got, err := CollectResults(Of("1", "2", "3").TryMap(strconv.Atoi))
-	if err != nil || !slices.Equal(got, []int{1, 2, 3}) {
-		t.Errorf("CollectResults = %v, %v", got, err)
-	}
-	if got, err := CollectResults(Empty[string]().TryMap(strconv.Atoi)); err != nil || got == nil || len(got) != 0 {
-		t.Errorf("CollectResults of an empty stream = %#v, %v", got, err)
-	}
-
-	// The first failure stops the stream: later elements are never parsed.
-	parsed := 0
-	parse := func(s string) (int, error) { parsed++; return strconv.Atoi(s) }
-	got, err = CollectResults(Of("1", "x", "3", "y").TryMap(parse))
-	if _, ok := errors.AsType[*strconv.NumError](err); !ok || got != nil || parsed != 2 {
-		t.Errorf("CollectResults with a failure = %v, %v after parsing %d", got, err, parsed)
-	}
-
-	// Without CollectResults every element gives a Result, so failures can be skipped.
-	valid := Of("1", "x", "3").TryMap(strconv.Atoi).
-		Filter(result.Result[int].IsOk).
-		Map(result.Result[int].MustGet).
-		ToSlice()
-	if !slices.Equal(valid, []int{1, 3}) {
-		t.Errorf("keeping the successes = %v", valid)
-	}
-	if got := Of("1", "x").TryMap(strconv.Atoi).Limit(1).Count(); got != 1 {
-		t.Errorf("TryMap then Limit = %d", got)
-	}
-	mustPanic(t, func() { Of("1").TryMap[int](nil) })
 }
 
 func TestChannels(t *testing.T) {

@@ -9,44 +9,23 @@ v0.7.0 is retracted.
 
 ### Added
 
-- `types/multimap`: `Multimap[K, V]`, a map with any number of values per key, kept in
-  insertion order. Ported from v0.7.0, with a fix: a panic in `RemoveFunc`'s predicate
-  could lose and duplicate the key's values.
-- `types/ring`: `Ring[T]`, a fixed-size buffer that overwrites its oldest value when
-  full. Ported from v0.7.0.
-- `types/bimap`: `BiMap[K, V]`, a one-to-one map that looks up from either side. Ported
-  from v0.7.0, with fixes: `Put` with a NaN key or value broke the one-to-one invariant
-  and now panics instead, and a `Put` that panicked on an unhashable value left the two
-  directions out of step.
 - `stream.ParallelStream`: `WithContext`, which stops reading the source and starting
   stage calls once a context ends, and `Unordered`, which passes results on as they
   finish instead of in source order. Ported from v0.7.0.
 - `stream`: `Reverse`, `Intersperse`, `Cycle`, `TakeLast`, `Top`, `MinBy`, `MaxBy`,
-  `ZipWith`, `TryMap`, `ToChannel` and the functions `Unzip`, `Flatten`,
-  `CollectResults` and `FromChannel`. Ported from v0.7.0, with a fix: `FromChannel` and
+  `ZipWith`, `ToChannel` and the functions `Unzip`, `Flatten` and
+  `FromChannel`. Ported from v0.7.0, with a fix: `FromChannel` and
   `ToChannel` kept going after their context ended whenever a value was also ready,
   because `select` picks a ready case at random.
-- `future`: `GoCtx`; `Future.IsDone`, `TryGet`, `Recover` and `OrElse`; `AllSettled`,
-  which keeps every outcome as a `result.Result`; `Promise`, a Future completed by hand;
-  and `Pool`, which limits how many functions run at once. Ported from v0.7.0.
-- `types/result`: `Result[T]`, the `(T, error)` of a fallible call held as one value,
-  for slices, channels and generic code. Ported from v0.7.0, ahead of the `future` and
-  `stream` additions that return it.
-- `concurrent`: `Set`, a set safe for concurrent use whose `Add` reports atomically
-  whether a value was new, and `ShardedMap`, a `Map` split into independently locked
-  shards for parallel load. Ported from v0.7.0, with ShardedMap's documentation
-  corrected: it is several times faster than `Map` under parallel load but does not
-  scale linearly with cores, as v0.7.0 claimed. `BenchmarkContended` measures it.
+- `future`: `GoCtx`, and `Future.IsDone`, `Recover` and `OrElse`. Ported from v0.7.0.
 - `concurrent.Map`: `GetOrDefault`, `Replace`, `ComputeIfPresent`, `RemoveIf`, `Keys`
   and `Values`, and the functions `CompareAndSwap` and `CompareAndDelete`. Ported from
   v0.7.0, with a fix: a panic in `RemoveIf`'s predicate left the entries visited
   before it removed, breaking the Map's promise that a panicking function changes
   nothing.
-- `vector`: `Vec4` with `Of4` and `Convert4`; `Floor`, `Ceil`, `Round`, `ClampLength`
-  and `Slerp` on every vector type; `Vec3.Rotate` around an axis and `Vec3.Extend`;
-  `VecN.ToVec4` and the allocation-free `AddInPlace`, `SubInPlace` and `ScaleInPlace`.
-  Ported from v0.7.0, with a fix: `Slerp` returned NaN for vectors longer than about
-  1e154, because their dot product overflowed.
+- `vector`: `Floor`, `Ceil`, `Round` and `ClampLength` on every vector type; `Vec3.Rotate`
+  around an axis; and the allocation-free `VecN.AddInPlace`, `SubInPlace` and
+  `ScaleInPlace`. Ported from v0.7.0.
 - `sorted.Map` and `sorted.Set`: `RangeClosed`, `From`, `Until`, `BackwardFrom` and
   `BackwardRange` for the other kinds of bounds, and `Rank` and `At` for order
   statistics in logarithmic time. Ported from v0.7.0. Each node now also stores its
@@ -71,6 +50,11 @@ v0.7.0 is retracted.
   `HasAll` and `HasAny` test several values at once, and `ToSlice` returns the values as
   a slice. Ported from v0.7.0, with a fix: popping a NaN no longer gives the Set new
   storage, which broke the sharing between copies that `set.Set` documents.
+
+### Removed
+
+- `types/triple`: removed with no replacement in this module. Use `pair.Pair` with a
+  nested `Pair`, or better, a named struct.
 
 ### Fixed
 

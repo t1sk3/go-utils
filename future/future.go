@@ -18,11 +18,8 @@
 //	pages, err := future.All(ctx, future.Go(fetchA), future.Go(fetchB))
 //	fastest, err := future.Any(ctx, future.Go(fromMirror1), future.Go(fromMirror2))
 //
-// Recover and OrElse replace a failure, AllSettled waits for every future and keeps
-// each outcome as a result.Result, and IsDone and TryGet look without waiting. GoCtx is
-// Go for a function that takes a context. Promise is a Future completed by hand, from
-// a callback for example, and Pool runs functions with a limit on how many work at
-// once.
+// Recover and OrElse replace a failure, and IsDone looks without waiting. GoCtx is Go
+// for a function that takes a context.
 //
 // A panic in the function becomes a *PanicError, whose Stack field holds the trace,
 // instead of crashing the program.
@@ -36,8 +33,6 @@ import (
 	"errors"
 	"fmt"
 	"runtime/debug"
-
-	"github.com/t1sk3/go-utils/types/result"
 )
 
 // ErrNoFutures is returned by Any when it is called without any futures.
@@ -344,15 +339,6 @@ func (f *Future[T]) IsDone() bool {
 	}
 }
 
-// TryGet returns the result if it is available, without waiting. The boolean is false
-// while the Future is still running.
-func (f *Future[T]) TryGet() (result.Result[T], bool) {
-	if !f.IsDone() {
-		return result.Result[T]{}, false
-	}
-	return result.Of(f.value, f.err), true
-}
-
 // Recover returns a Future that holds the value of f, or, if f fails, the result of fn
 // applied to its error. fn runs on a new goroutine once f has failed, and can return a
 // substitute value or another error:
@@ -376,27 +362,4 @@ func (f *Future[T]) Recover(fn func(error) (T, error)) *Future[T] {
 // OrElse returns a Future that holds the value of f, or fallback if f fails.
 func (f *Future[T]) OrElse(fallback T) *Future[T] {
 	return f.Recover(func(error) (T, error) { return fallback, nil })
-}
-
-// AllSettled waits for every future and returns each outcome, in the order given,
-// whether it succeeded or failed. Unlike All it does not stop at the first failure, so
-// use it when each result matters on its own. The error is only ever the context's: if
-// ctx ends before every future has finished, AllSettled returns it and no results,
-// unless they were all available already. AllSettled panics if a future is nil.
-func AllSettled[T any](ctx context.Context, futures ...*Future[T]) ([]result.Result[T], error) {
-	checkFutures(futures, "AllSettled")
-	results := make([]result.Result[T], len(futures))
-	// Every future has to finish, so waiting for them one after another takes no longer
-	// than waiting for them all at once.
-	for i, fut := range futures {
-		if !fut.IsDone() {
-			select {
-			case <-fut.done:
-			case <-ctx.Done():
-				return nil, ctx.Err()
-			}
-		}
-		results[i] = result.Of(fut.value, fut.err)
-	}
-	return results, nil
 }
