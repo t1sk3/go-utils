@@ -1,6 +1,8 @@
 package stream
 
 import (
+	"cmp"
+	"fmt"
 	"math"
 	"reflect"
 	"slices"
@@ -235,5 +237,30 @@ func TestBatchOne_NilFunctionPanics(t *testing.T) {
 			}()
 			f()
 		}()
+	}
+}
+
+func TestNilComparators(t *testing.T) {
+	one, two := 1, 2
+	show := func(ps []*int) string {
+		out := ""
+		for _, p := range ps {
+			if p == nil {
+				out += "nil "
+			} else {
+				out += fmt.Sprint(*p, " ")
+			}
+		}
+		return out
+	}
+	values := []*int{&two, nil, &one, nil}
+	if got := show(FromSlice(values).Sorted(NilsFirst(cmp.Compare[int])).ToSlice()); got != "nil nil 1 2 " {
+		t.Errorf("NilsFirst = %s", got)
+	}
+	if got := show(FromSlice(values).Sorted(NilsLast(cmp.Compare[int])).ToSlice()); got != "1 2 nil nil " {
+		t.Errorf("NilsLast = %s", got)
+	}
+	if got := show(FromSlice(values).Sorted(Reversed(NilsLast(cmp.Compare[int]))).ToSlice()); got != "nil nil 2 1 " {
+		t.Errorf("Reversed NilsLast = %s", got)
 	}
 }
