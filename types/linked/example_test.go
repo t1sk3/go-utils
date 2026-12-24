@@ -1,6 +1,7 @@
 package linked_test
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/t1sk3/go-utils/types/linked"
@@ -48,4 +49,31 @@ func ExampleMap_MoveToBack() {
 func ExampleNewSet() {
 	fmt.Println(linked.NewSet("b", "a", "b"))
 	// Output: Set[b a]
+}
+
+func ExampleLRU() {
+	cache := linked.NewLRU[string, int](2).OnEvict(func(key string, _ int) {
+		fmt.Println("evicted", key)
+	})
+	cache.Put("a", 1)
+	cache.Put("b", 2)
+	cache.Get("a")    // a is now the most recently used
+	cache.Put("c", 3) // so b goes
+	for k, v := range cache.All() {
+		fmt.Println(k, v)
+	}
+	// Output:
+	// evicted b
+	// a 1
+	// c 3
+}
+
+// The keys keep their order through JSON, which a built-in map would sort.
+func ExampleMap_MarshalJSON() {
+	m := linked.NewMap[string, int]()
+	m.Put("zebra", 1)
+	m.Put("apple", 2)
+	data, err := json.Marshal(m)
+	fmt.Println(string(data), err)
+	// Output: {"zebra":1,"apple":2} <nil>
 }

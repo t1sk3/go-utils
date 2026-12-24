@@ -49,7 +49,7 @@ top := stream.FromMap(counts).
 | [`deque`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque) | `Deque[T]`, a double-ended queue, also a FIFO queue or a stack |
 | [`pq`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq) | `Queue[T]`, a priority queue ordered by a comparator |
 | [`sorted`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted) | `Map[K, V]` and `Set[T]` in comparator order, with floor, ceiling and range queries |
-| [`linked`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked) | `Map[K, V]` and `Set[T]` in insertion order, which makes an LRU cache simple |
+| [`linked`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked) | `Map[K, V]` and `Set[T]` in insertion order, and an `LRU` cache built on them |
 | [`pair`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair), [`triple`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/triple) | Two or three values of possibly different types |
 | [`vector`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector) | `VecN[T]` of any dimension, and `Vec2[T]` and `Vec3[T]` |
 | [`constraints`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/constraints) | `Integer`, `Number`, `Numeric` and friends for generic code |
@@ -231,6 +231,9 @@ if cache.Len() > limit {
 	cache.PopFirst() // least recently used
 }
 ```
+
+`linked.NewLRU[string, Page](limit)` packages this up, with an `OnEvict` callback. A
+`Map` also encodes to JSON as an object that keeps its key order.
 
 **Caveat:** not safe for concurrent use; guard a shared cache with a mutex.
 

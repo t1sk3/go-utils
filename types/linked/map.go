@@ -15,6 +15,11 @@
 //		cache.PopFirst()
 //	}
 //
+// LRU packages this up, with a fixed capacity and an eviction callback.
+//
+// A Map encodes to and from JSON as an object that keeps its key order, which a
+// built-in map cannot, and a Set as an array in insertion order.
+//
 // Keys are compared the way map keys are. A NaN is not equal to itself, so each one
 // added is a separate entry that Get, Has, Remove, MoveToBack and MoveToFront never
 // find. Iteration, PopFirst, PopLast and Clear do reach it; popping such an entry takes

@@ -9,6 +9,11 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `linked`: `LRU`, a fixed-capacity cache with an eviction callback, and JSON encoding
+  for `Map` (an object that keeps its key order) and `Set` (an array). Ported from
+  v0.7.0, with fixes: a struct holding a `Map` or `Set` by value encoded it as `{}`; a
+  key such as `"null"` or `" 1"` decoded into an integer key instead of failing; and a
+  failed decode left the `Map` half replaced.
 - `optional`: `Field`, `FieldOf` and `NullField` tell a JSON field that was left out from
   one that was null, for partial updates; `Equal` and `EqualFunc` compare Optionals as
   function values. Ported from v0.7.0.
