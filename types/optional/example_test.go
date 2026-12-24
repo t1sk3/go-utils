@@ -69,3 +69,29 @@ func ExampleOptional_FlatMap() {
 	fmt.Println(nickname.OrElse("none"))
 	// Output: al
 }
+
+// A PATCH request tells "leave the email alone" (absent) from "clear it" (null).
+func ExampleField() {
+	type update struct {
+		Email optional.Field[string] `json:"email,omitzero"`
+	}
+	for _, body := range []string{`{}`, `{"email":null}`, `{"email":"ada@example.com"}`} {
+		var req update // a new value for each request
+		if err := json.Unmarshal([]byte(body), &req); err != nil {
+			panic(err)
+		}
+		switch {
+		case req.Email.IsAbsent():
+			fmt.Println("keep the email")
+		case req.Email.IsNull():
+			fmt.Println("clear the email")
+		default:
+			v, _ := req.Email.Value()
+			fmt.Println("set the email to", v)
+		}
+	}
+	// Output:
+	// keep the email
+	// clear the email
+	// set the email to ada@example.com
+}
