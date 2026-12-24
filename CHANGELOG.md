@@ -9,6 +9,10 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `pq`: `NewMin` and `NewMax` for ordered values, `Collect` from an iterator, and
+  `Queue.PushPop` and `Queue.RemoveFunc`. Ported from v0.7.0, with a fix: a panic in
+  `RemoveFunc`'s predicate could lose and duplicate elements; the queue is now left
+  unchanged.
 - `deque.Deque`: `Set` replaces a value by position, `Rotate` turns the Deque, and
   `MarshalJSON` and `UnmarshalJSON` encode it as a JSON array from front to back. Ported
   from v0.7.0, with `MarshalJSON` taking the Deque by value, so that a struct holding a
