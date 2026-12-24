@@ -15,6 +15,7 @@ import (
 
 	"github.com/t1sk3/go-utils/concurrent"
 	"github.com/t1sk3/go-utils/future"
+	"github.com/t1sk3/go-utils/types/bimap"
 	"github.com/t1sk3/go-utils/types/constraints"
 	"github.com/t1sk3/go-utils/types/deque"
 	"github.com/t1sk3/go-utils/types/linked"
@@ -162,6 +163,13 @@ func pairSection() {
 	_, _ = name, age
 }
 
+func bimapSection() {
+	var codes bimap.BiMap[string, int]
+	codes.Put("NL", 31)
+	country := codes.GetKey(31).OrElse("") // "NL"
+	_ = country
+}
+
 func vectorSection(vel vector.Vec2[float64], dt float64, a, b, c vector.Vec3[float64]) {
 	pos := vector.Of2(1.0, 2.0) // Vec2[float64]{X: 1, Y: 2}
 	pos = pos.Add(vel.Scale(dt))
@@ -176,5 +184,5 @@ func Clamp[T constraints.Number](v, lo, hi T) T { return max(lo, min(v, hi)) }
 var _ = []any{
 	gettingStarted, streamSection, futureSection, concurrentSection, optionalSection,
 	resultSection, setSection, dequeSection, pqSection, sortedSection, linkedSection, pairSection,
-	vectorSection, Clamp[int],
+	bimapSection, vectorSection, Clamp[int],
 }
