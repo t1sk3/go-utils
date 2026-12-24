@@ -85,10 +85,12 @@ for batch := range rows.Chunk(500).All() {
 	}
 }
 thumbnails := stream.FromSlice(images).MapConcurrent(8, resize).ToSlice()
+pages, err := stream.FromSlice(urls).TryMapConcurrent(ctx, 8, fetch) // fetch(ctx, url) (Page, error)
 ```
 
 **Caveat:** `MapConcurrent` and `Parallel` take functions that can neither fail nor be
-cancelled, so use them for computation, not for I/O that can fail.
+cancelled, so use them for computation. For I/O, use `TryMapConcurrent`: the first error
+cancels the context passed to the other calls and is returned.
 
 ### future
 

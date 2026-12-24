@@ -64,15 +64,17 @@ func gettingStarted(lines []string) {
 
 // One function per package section, in README order.
 
-func streamSection(rows stream.Stream[Row], db store, images []Image, resize func(Image) Image) error {
+func streamSection(ctx context.Context, rows stream.Stream[Row], db store, images []Image, resize func(Image) Image,
+	urls []string, fetch func(context.Context, string) (Page, error)) error {
 	for batch := range rows.Chunk(500).All() {
 		if err := db.InsertMany(batch); err != nil {
 			return err
 		}
 	}
 	thumbnails := stream.FromSlice(images).MapConcurrent(8, resize).ToSlice()
-	_ = thumbnails
-	return nil
+	pages, err := stream.FromSlice(urls).TryMapConcurrent(ctx, 8, fetch) // fetch(ctx, url) (Page, error)
+	_, _ = thumbnails, pages
+	return err
 }
 
 func futureSection(ctx context.Context, id int, fetchUser func(context.Context, int) (User, error),
