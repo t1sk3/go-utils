@@ -164,17 +164,28 @@ func (v Vec4[T]) Slerp(o Vec4[T], t float64) Vec4[T] {
 // AngleTo returns the angle between v and o in radians, in [0, π]. It returns 0 if
 // either vector is zero.
 func (v Vec4[T]) AngleTo(o Vec4[T]) float64 {
-	return angle(v.dotFloat(o), v.Length()*o.Length())
+	la, lb := v.Length(), o.Length()
+	x, y, z, w := v.floats()
+	ox, oy, oz, ow := o.floats()
+	return angle(unitDot([]float64{x, y, z, w}, []float64{ox, oy, oz, ow}, la, lb), la, lb)
 }
 
 // Project returns the projection of v onto o: the component of v that points along
 // o. Projecting onto the zero vector gives the zero vector.
 func (v Vec4[T]) Project(o Vec4[T]) Vec4[T] {
 	den := o.dotFloat(o)
-	if den == 0 {
+	if den == 0 && o.IsZero() {
 		return Vec4[T]{}
 	}
-	return o.scaled(v.dotFloat(o) / den)
+	num := v.dotFloat(o)
+	k := num / den
+	if !directRatio(num, den) {
+		la, lb := v.Length(), o.Length()
+		x, y, z, w := v.floats()
+		ox, oy, oz, ow := o.floats()
+		k = projFallback(la, lb, unitDot([]float64{x, y, z, w}, []float64{ox, oy, oz, ow}, la, lb))
+	}
+	return o.scaled(k)
 }
 
 // Reflect returns v reflected off a surface with normal n, v - 2(v·n)n. The normal

@@ -3,6 +3,7 @@ package vector
 import (
 	"encoding/json"
 	"math"
+	"math/rand/v2"
 	"strings"
 	"testing"
 )
@@ -389,5 +390,83 @@ func TestLengthAtExtremes(t *testing.T) {
 	}
 	if got := Of(3, 4).Length(); got != 5 {
 		t.Errorf("Length of an integer vector = %v", got)
+	}
+}
+
+// AngleTo must work at any scale where the lengths are representable: the dot product
+// of two vectors near 1e200 overflows, but the angle between them does not change.
+func TestAngleToLargeVectors(t *testing.T) {
+	const k = 1e200
+	want := math.Pi / 4
+	got := map[string]float64{
+		"Vec2": Of2(k, k).AngleTo(Of2(k, 0)),
+		"Vec3": Of3(k, k, 0).AngleTo(Of3(k, 0, 0)),
+		"Vec4": Of4(k, k, 0, 0).AngleTo(Of4(k, 0, 0, 0)),
+		"VecN": VecN[float64]{k, k}.AngleTo(VecN[float64]{k, 0}),
+	}
+	for name, g := range got {
+		if !(math.Abs(g-want) <= 1e-12) { // written so that NaN fails
+			t.Errorf("%s AngleTo at scale %g = %v, want %v", name, k, g, want)
+		}
+	}
+}
+
+// Project must work at any scale where the result is representable. Directly, o·o
+// overflows to +Inf for components near 1e200, and underflows to 0 near 1e-200, which
+// made Project return NaN or the zero vector.
+func TestProjectExtremeScales(t *testing.T) {
+	close := func(got, want float64) bool {
+		return got == want || math.Abs(got-want) <= 1e-12*math.Abs(want)
+	}
+	for _, k := range []float64{1e200, 1e-200} {
+		// (k, k) onto (k, 0) is (k, 0); (1, 1) onto (k, 0) is (1, 0).
+		for _, c := range []struct{ v, o, want [2]float64 }{
+			{[2]float64{k, k}, [2]float64{k, 0}, [2]float64{k, 0}},
+			{[2]float64{1, 1}, [2]float64{k, 0}, [2]float64{1, 0}},
+		} {
+			got := map[string][]float64{}
+			p2 := Of2(c.v[0], c.v[1]).Project(Of2(c.o[0], c.o[1]))
+			got["Vec2"] = []float64{p2.X, p2.Y}
+			p3 := Of3(c.v[0], c.v[1], 0).Project(Of3(c.o[0], c.o[1], 0))
+			got["Vec3"] = []float64{p3.X, p3.Y}
+			p4 := Of4(c.v[0], c.v[1], 0, 0).Project(Of4(c.o[0], c.o[1], 0, 0))
+			got["Vec4"] = []float64{p4.X, p4.Y}
+			got["VecN"] = VecN[float64]{c.v[0], c.v[1]}.Project(VecN[float64]{c.o[0], c.o[1]})
+			for name, g := range got {
+				if !close(g[0], c.want[0]) || !close(g[1], c.want[1]) {
+					t.Errorf("%s: %v projected onto %v = %v, want %v", name, c.v, c.o, g, c.want)
+				}
+			}
+		}
+	}
+	// Integer projections stay exact: (2, 2) onto (1, 0) is (2, 0), not a truncated
+	// 1.999... that would become (1, 0).
+	if got := Of2(2, 2).Project(Of2(1, 0)); got != Of2(2, 0) {
+		t.Errorf("integer Project = %v, want (2, 0)", got)
+	}
+}
+
+// Ordinary projections keep the exact formula: orthogonal vectors project to exactly
+// zero, and results match (v·o / o·o) o bit for bit. The components are small
+// integers, so v·o and o·o are exact however the compiler fuses the arithmetic, and
+// only the division and the final products round.
+func TestProjectOrdinaryIsExact(t *testing.T) {
+	if got := Of2(1.0, 2).Project(Of2(2.0, -1)); got.X != 0 || got.Y != 0 {
+		t.Errorf("orthogonal Project = %v, want exactly zero", got)
+	}
+	r := rand.New(rand.NewPCG(5, 6))
+	for range 1000 {
+		c := func() float64 { return float64(r.IntN(101) - 50) }
+		v, o := Of3(c(), c(), c()), Of3(c(), c(), c())
+		if o.IsZero() {
+			continue
+		}
+		k := (v.X*o.X + v.Y*o.Y + v.Z*o.Z) / (o.X*o.X + o.Y*o.Y + o.Z*o.Z)
+		if want, got := Of3(o.X*k, o.Y*k, o.Z*k), v.Project(o); got != want {
+			t.Fatalf("Project(%v, %v) = %v, want %v", v, o, got, want)
+		}
+	}
+	if got := (VecN[float64]{1, 2}).Project(VecN[float64]{0, 0}); len(got) != 2 || got[0] != 0 || got[1] != 0 {
+		t.Errorf("VecN Project onto zero = %v", got)
 	}
 }

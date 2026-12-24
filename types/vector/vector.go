@@ -306,11 +306,14 @@ func (v VecN[T]) ToVec4() Vec4[T] {
 // either vector is zero.
 func (v VecN[T]) AngleTo(o VecN[T]) float64 {
 	mustMatch(len(v), len(o))
-	var dot float64
-	for i := range v {
-		dot += float64(v[i]) * float64(o[i])
+	la, lb := v.Length(), o.Length()
+	var cos float64
+	if la != 0 && lb != 0 {
+		for i := range v {
+			cos += (float64(v[i]) / la) * (float64(o[i]) / lb)
+		}
 	}
-	return angle(dot, v.Length()*o.Length())
+	return angle(cos, la, lb)
 }
 
 // Project returns the projection of v onto o: the component of v that points along
@@ -322,10 +325,20 @@ func (v VecN[T]) Project(o VecN[T]) VecN[T] {
 		num += float64(v[i]) * float64(o[i])
 		den += float64(o[i]) * float64(o[i])
 	}
-	if den == 0 {
+	if den == 0 && o.IsZero() {
 		return Zero[T](len(v))
 	}
 	k := num / den
+	if !directRatio(num, den) {
+		la, lb := v.Length(), o.Length()
+		var cos float64
+		if la != 0 && lb != 0 {
+			for i := range v {
+				cos += (float64(v[i]) / la) * (float64(o[i]) / lb)
+			}
+		}
+		k = projFallback(la, lb, cos)
+	}
 	return o.mapc(func(a T) T { return T(float64(a) * k) })
 }
 
@@ -477,13 +490,32 @@ func approx[T constraints.Number](a, b T, eps float64) bool {
 	return math.Abs(float64(a)-float64(b)) <= eps
 }
 
-// angle returns acos(dot / lengths), clamped against rounding error, or 0 when
-// lengths is 0.
-func angle(dot, lengths float64) float64 {
-	if lengths == 0 {
+// directRatio reports whether num/den, with num = v·o and den = o·o computed directly,
+// gives the projection factor accurately: neither may have overflowed or lost
+// precision to underflow. Project uses that exact formula whenever it can, which keeps
+// integer projections from truncating 2 to 1.999..., and otherwise projFallback.
+func directRatio(num, den float64) bool {
+	const lo, hi = 0x1p-900, 0x1p900
+	a := math.Abs(num)
+	return (a == 0 || lo <= a && a <= hi) && lo <= den && den <= hi
+}
+
+// projFallback returns the projection factor from the lengths la and lb and the cosine
+// of the angle (see unitDot), which stays accurate at any scale. It is 0 if lb is 0.
+func projFallback(la, lb, cos float64) float64 {
+	if lb == 0 {
 		return 0
 	}
-	return math.Acos(max(-1, min(1, dot/lengths)))
+	return la / lb * cos
+}
+
+// angle returns the angle between two vectors with lengths la and lb whose cosine is
+// cos (see unitDot), clamped against rounding error, or 0 when either length is 0.
+func angle(cos, la, lb float64) float64 {
+	if la == 0 || lb == 0 {
+		return 0
+	}
+	return math.Acos(max(-1, min(1, cos)))
 }
 
 // isInteger reports whether T is an integer type, by checking whether it can hold a
