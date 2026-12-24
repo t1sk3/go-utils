@@ -45,6 +45,7 @@ top := stream.FromMap(counts).
 | [`future`](https://pkg.go.dev/github.com/t1sk3/go-utils/future) | `Future[T]`, the typed result of work on another goroutine, with `All`, `Any` and `Then` |
 | [`concurrent`](https://pkg.go.dev/github.com/t1sk3/go-utils/concurrent) | `Map[K, V]`, a typed map with atomic `ComputeIfAbsent`, `Compute` and `Merge` |
 | [`optional`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/optional) | `Optional[T]`, a zero-allocation container for a value that may be absent |
+| [`result`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/result) | `Result[T]`, a value or an error as one value, for slices and channels of outcomes |
 | [`set`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/set) | `Set[T]`, an unordered collection of distinct values |
 | [`deque`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque) | `Deque[T]`, a double-ended queue, also a FIFO queue or a stack |
 | [`pq`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq) | `Queue[T]`, a priority queue ordered by a comparator |
@@ -149,6 +150,24 @@ u, err := findUser(id).OrElseErr(ErrNotFound)
 with `opt.SQL()` or declare the field as `optional.Null[T]`.
 
 Reference: [`optional` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/optional)
+
+### result
+
+`Result[T]` holds the `(T, error)` of a fallible call as one value, so outcomes fit in
+a slice, a channel or a generic type parameter.
+
+```go
+outcomes := make([]result.Result[int], len(inputs))
+for i, s := range inputs {
+	outcomes[i] = result.Of(strconv.Atoi(s))
+}
+port := result.Of(os.ReadFile(path)).FlatMap(parsePort).OrElse(8080)
+```
+
+**Caveat:** ordinary functions should keep returning `(T, error)`; `Result` is for the
+places where one value has to carry both.
+
+Reference: [`result` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/result)
 
 ### set
 

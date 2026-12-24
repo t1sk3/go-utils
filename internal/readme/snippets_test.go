@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,6 +21,7 @@ import (
 	"github.com/t1sk3/go-utils/types/optional"
 	"github.com/t1sk3/go-utils/types/pair"
 	"github.com/t1sk3/go-utils/types/pq"
+	"github.com/t1sk3/go-utils/types/result"
 	"github.com/t1sk3/go-utils/types/set"
 	"github.com/t1sk3/go-utils/types/sorted"
 	"github.com/t1sk3/go-utils/types/vector"
@@ -105,6 +107,15 @@ func optionalSection(findUser func(int) optional.Optional[User], id int) {
 	_, _, _, _ = port, name, u, err
 }
 
+func resultSection(inputs []string, path string, parsePort func([]byte) (int, error)) {
+	outcomes := make([]result.Result[int], len(inputs))
+	for i, s := range inputs {
+		outcomes[i] = result.Of(strconv.Atoi(s))
+	}
+	port := result.Of(os.ReadFile(path)).FlatMap(parsePort).OrElse(8080)
+	_, _ = outcomes, port
+}
+
 func setSection(required, granted set.Set[string]) {
 	var seen set.Set[string] // the zero value is ready to use
 	seen.Add("a", "b")
@@ -164,6 +175,6 @@ func Clamp[T constraints.Number](v, lo, hi T) T { return max(lo, min(v, hi)) }
 // staticcheck quiet about them.
 var _ = []any{
 	gettingStarted, streamSection, futureSection, concurrentSection, optionalSection,
-	setSection, dequeSection, pqSection, sortedSection, linkedSection, pairSection,
+	resultSection, setSection, dequeSection, pqSection, sortedSection, linkedSection, pairSection,
 	vectorSection, Clamp[int],
 }

@@ -9,6 +9,9 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `types/result`: `Result[T]`, the `(T, error)` of a fallible call held as one value,
+  for slices, channels and generic code. Ported from v0.7.0, ahead of the `future` and
+  `stream` additions that return it.
 - `concurrent`: `Set`, a set safe for concurrent use whose `Add` reports atomically
   whether a value was new, and `ShardedMap`, a `Map` split into independently locked
   shards for parallel load. Ported from v0.7.0, with ShardedMap's documentation
