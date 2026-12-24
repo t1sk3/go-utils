@@ -9,6 +9,11 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `stream`: `Reverse`, `Intersperse`, `Cycle`, `TakeLast`, `Top`, `MinBy`, `MaxBy`,
+  `ZipWith`, `TryMap`, `ToChannel` and the functions `Unzip`, `Flatten`,
+  `CollectResults` and `FromChannel`. Ported from v0.7.0, with a fix: `FromChannel` and
+  `ToChannel` kept going after their context ended whenever a value was also ready,
+  because `select` picks a ready case at random.
 - `future`: `GoCtx`; `Future.IsDone`, `TryGet`, `Recover` and `OrElse`; `AllSettled`,
   which keeps every outcome as a `result.Result`; `Promise`, a Future completed by hand;
   and `Pool`, which limits how many functions run at once. Ported from v0.7.0.
