@@ -9,6 +9,11 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `concurrent`: `Set`, a set safe for concurrent use whose `Add` reports atomically
+  whether a value was new, and `ShardedMap`, a `Map` split into independently locked
+  shards for parallel load. Ported from v0.7.0, with ShardedMap's documentation
+  corrected: it is several times faster than `Map` under parallel load but does not
+  scale linearly with cores, as v0.7.0 claimed. `BenchmarkContended` measures it.
 - `concurrent.Map`: `GetOrDefault`, `Replace`, `ComputeIfPresent`, `RemoveIf`, `Keys`
   and `Values`, and the functions `CompareAndSwap` and `CompareAndDelete`. Ported from
   v0.7.0, with a fix: a panic in `RemoveIf`'s predicate left the entries visited
