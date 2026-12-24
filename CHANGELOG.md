@@ -9,6 +9,9 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `future`: `GoCtx`; `Future.IsDone`, `TryGet`, `Recover` and `OrElse`; `AllSettled`,
+  which keeps every outcome as a `result.Result`; `Promise`, a Future completed by hand;
+  and `Pool`, which limits how many functions run at once. Ported from v0.7.0.
 - `types/result`: `Result[T]`, the `(T, error)` of a fallible call held as one value,
   for slices, channels and generic code. Ported from v0.7.0, ahead of the `future` and
   `stream` additions that return it.
