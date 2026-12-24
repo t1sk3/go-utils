@@ -9,6 +9,10 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `sorted.Map` and `sorted.Set`: `RangeClosed`, `From`, `Until`, `BackwardFrom` and
+  `BackwardRange` for the other kinds of bounds, and `Rank` and `At` for order
+  statistics in logarithmic time. Ported from v0.7.0. Each node now also stores its
+  subtree size; `Put` and `Get` benchmarks are unchanged within noise.
 - `linked`: `LRU`, a fixed-capacity cache with an eviction callback, and JSON encoding
   for `Map` (an object that keeps its key order) and `Set` (an array). Ported from
   v0.7.0, with fixes: a struct holding a `Map` or `Set` by value encoded it as `{}`; a
