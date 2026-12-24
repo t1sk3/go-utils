@@ -45,17 +45,13 @@ top := stream.FromMap(counts).
 | [`future`](https://pkg.go.dev/github.com/t1sk3/go-utils/future) | `Future[T]`, the typed result of work on another goroutine, with `All`, `Any` and `Then` |
 | [`concurrent`](https://pkg.go.dev/github.com/t1sk3/go-utils/concurrent) | `Map[K, V]`, a typed map with atomic `ComputeIfAbsent`, `Compute` and `Merge` |
 | [`optional`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/optional) | `Optional[T]`, a zero-allocation container for a value that may be absent |
-| [`result`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/result) | `Result[T]`, a value or an error as one value, for slices and channels of outcomes |
 | [`set`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/set) | `Set[T]`, an unordered collection of distinct values |
 | [`deque`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque) | `Deque[T]`, a double-ended queue, also a FIFO queue or a stack |
-| [`ring`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/ring) | `Ring[T]`, a fixed-size buffer that overwrites its oldest value |
 | [`pq`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq) | `Queue[T]`, a priority queue ordered by a comparator |
 | [`sorted`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted) | `Map[K, V]` and `Set[T]` in comparator order, with floor, ceiling and range queries |
-| [`multimap`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/multimap) | `Multimap[K, V]`, any number of values per key, in insertion order |
-| [`bimap`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/bimap) | `BiMap[K, V]`, a one-to-one map looked up from either side |
 | [`linked`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked) | `Map[K, V]` and `Set[T]` in insertion order, and an `LRU` cache built on them |
-| [`pair`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair), [`triple`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/triple) | Two or three values of possibly different types |
-| [`vector`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector) | `VecN[T]` of any dimension, and `Vec2[T]`, `Vec3[T]` and `Vec4[T]` |
+| [`pair`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair) | Two values of possibly different types |
+| [`vector`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector) | `VecN[T]` of any dimension, and `Vec2[T]` and `Vec3[T]` |
 | [`constraints`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/constraints) | `Integer`, `Number`, `Numeric` and friends for generic code |
 
 ## When not to use this
@@ -154,24 +150,6 @@ with `opt.SQL()` or declare the field as `optional.Null[T]`.
 
 Reference: [`optional` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/optional)
 
-### result
-
-`Result[T]` holds the `(T, error)` of a fallible call as one value, so outcomes fit in
-a slice, a channel or a generic type parameter.
-
-```go
-outcomes := make([]result.Result[int], len(inputs))
-for i, s := range inputs {
-	outcomes[i] = result.Of(strconv.Atoi(s))
-}
-port := result.Of(os.ReadFile(path)).FlatMap(parsePort).OrElse(8080)
-```
-
-**Caveat:** ordinary functions should keep returning `(T, error)`; `Result` is for the
-places where one value has to carry both.
-
-Reference: [`result` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/result)
-
 ### set
 
 `Set[T]` is an unordered set with `Union`, `Intersection`, `Difference` and friends,
@@ -205,22 +183,6 @@ next, ok := q.PopFront().Value() // FIFO; use PopBack for a stack
 pointer. It is not safe for concurrent use.
 
 Reference: [`deque` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque)
-
-### ring
-
-`Ring[T]` keeps the last n values in fixed memory: recent log lines, the latest samples
-of a metric. `Push` returns the value it overwrote, if any.
-
-```go
-recent := ring.New[string](100)
-recent.Push(line) // the 101st line pushes out the first
-lines := recent.ToSlice() // oldest to newest
-```
-
-**Caveat:** create it with `ring.New`; the zero value has no room. Unlike `Deque`, it
-never grows. Not safe for concurrent use.
-
-Reference: [`ring` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/ring)
 
 ### pq
 
@@ -277,56 +239,24 @@ if cache.Len() > limit {
 
 Reference: [`linked` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked)
 
-### multimap
+### pair
 
-`Multimap[K, V]` replaces the `map[K][]V` bookkeeping: appending to a missing key, and
-deleting a key when its last value goes. `Len` counts values, `KeyLen` keys.
-
-```go
-var byTag multimap.Multimap[string, Page]
-byTag.Put("go", a, b)
-goPages := byTag.Get("go") // [a b], in the order they were added
-```
-
-**Caveat:** `Get` returns the Multimap's own storage, valid until the next change; copy
-it to keep it. Not safe for concurrent use.
-
-Reference: [`multimap` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/multimap)
-
-### bimap
-
-`BiMap[K, V]` keeps a one-to-one mapping and looks it up from either side in constant
-time; a `Put` that reuses a key or a value replaces the old pair.
-
-```go
-var codes bimap.BiMap[string, int]
-codes.Put("NL", 31)
-country := codes.GetKey(31).OrElse("") // "NL"
-```
-
-**Caveat:** a NaN key or value is rejected with a panic, since it could never be found
-again. Not safe for concurrent use.
-
-Reference: [`bimap` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/bimap)
-
-### pair and triple
-
-`pair.Pair[A, B]` and `triple.Triple[A, B, C]` hold two or three values. `Pair` is what
+`pair.Pair[A, B]` holds two values. `Pair` is what
 `Zip`, `Enumerate` and `FromMap` produce.
 
 ```go
 name, age := pair.Of("Ada", 36).Unpack()
 ```
 
-**Caveat:** the fields are named `First`, `Second` and `Third`; for anything that lives
+**Caveat:** the fields are named `First` and `Second`; for anything that lives
 longer than an expression, a named struct reads better.
 
-Reference: [`pair` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair) · [`triple` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/triple)
+Reference: [`pair` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair)
 
 ### vector
 
-`VecN[T]` of any dimension, and `Vec2[T]`, `Vec3[T]` and `Vec4[T]` with `X`, `Y`, `Z`
-and `W` fields, over any integer or float type.
+`VecN[T]` of any dimension, and `Vec2[T]` and `Vec3[T]` with `X`, `Y` and `Z`
+fields, over any integer or float type.
 
 ```go
 pos := vector.Of2(1.0, 2.0) // Vec2[float64]{X: 1, Y: 2}

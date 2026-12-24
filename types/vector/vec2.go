@@ -126,20 +126,6 @@ func (v Vec2[T]) Lerp(o Vec2[T], t float64) Vec2[T] {
 	return Vec2[T]{lerp(v.X, o.X, t), lerp(v.Y, o.Y, t)}
 }
 
-// Slerp returns the spherical interpolation between v (at t = 0) and o (at t = 1): the
-// direction turns at a constant rate along the arc between them, and the length changes
-// linearly. When the arc is not defined, because either vector is zero or they point
-// the same or opposite ways, Slerp returns Lerp.
-func (v Vec2[T]) Slerp(o Vec2[T], t float64) Vec2[T] {
-	la, lb := v.Length(), o.Length()
-	cos := unitDot([]float64{float64(v.X), float64(v.Y)}, []float64{float64(o.X), float64(o.Y)}, la, lb)
-	ka, kb, ok := slerpWeights(cos, la, lb, t)
-	if !ok {
-		return v.Lerp(o, t)
-	}
-	return Vec2[T]{T(ka*float64(v.X) + kb*float64(o.X)), T(ka*float64(v.Y) + kb*float64(o.Y))}
-}
-
 // ClampLength returns v shortened to length limit if it is longer, keeping its
 // direction, and v itself otherwise.
 func (v Vec2[T]) ClampLength(limit float64) Vec2[T] {

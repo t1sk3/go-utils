@@ -120,26 +120,6 @@ func (v Vec3[T]) Lerp(o Vec3[T], t float64) Vec3[T] {
 	return Vec3[T]{lerp(v.X, o.X, t), lerp(v.Y, o.Y, t), lerp(v.Z, o.Z, t)}
 }
 
-// Slerp returns the spherical interpolation between v (at t = 0) and o (at t = 1): the
-// direction turns at a constant rate along the arc between them, and the length changes
-// linearly. When the arc is not defined, because either vector is zero or they point
-// the same or opposite ways, Slerp returns Lerp.
-func (v Vec3[T]) Slerp(o Vec3[T], t float64) Vec3[T] {
-	la, lb := v.Length(), o.Length()
-	cos := unitDot(
-		[]float64{float64(v.X), float64(v.Y), float64(v.Z)},
-		[]float64{float64(o.X), float64(o.Y), float64(o.Z)}, la, lb)
-	ka, kb, ok := slerpWeights(cos, la, lb, t)
-	if !ok {
-		return v.Lerp(o, t)
-	}
-	return Vec3[T]{
-		T(ka*float64(v.X) + kb*float64(o.X)),
-		T(ka*float64(v.Y) + kb*float64(o.Y)),
-		T(ka*float64(v.Z) + kb*float64(o.Z)),
-	}
-}
-
 // Rotate returns v rotated by rad radians around axis, counter-clockwise when looking
 // from the tip of axis towards the origin (the right-hand rule). The axis does not
 // need unit length. Rotating around the zero vector returns v unchanged.
@@ -185,9 +165,6 @@ func (v Vec3[T]) Ceil() Vec3[T] {
 func (v Vec3[T]) Round() Vec3[T] {
 	return Vec3[T]{roundWith(v.X, math.Round), roundWith(v.Y, math.Round), roundWith(v.Z, math.Round)}
 }
-
-// Extend returns the 4D vector (X, Y, Z, w).
-func (v Vec3[T]) Extend(w T) Vec4[T] { return Vec4[T]{v.X, v.Y, v.Z, w} }
 
 // AngleTo returns the angle between v and o in radians, in [0, π]. It returns 0 if
 // either vector is zero.

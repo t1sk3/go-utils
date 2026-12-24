@@ -26,8 +26,7 @@ import (
 // takes precedence over an error.
 //
 // With no elements, it returns an empty, non-nil slice. TryMapConcurrent panics if
-// mapper is nil or n is not positive. For a mapper that runs lazily on the consuming
-// goroutine and keeps every outcome, use TryMap.
+// mapper is nil or n is not positive.
 func (s Stream[T]) TryMapConcurrent[R any](ctx context.Context, n int, mapper func(context.Context, T) (R, error)) ([]R, error) {
 	if n <= 0 {
 		panic("stream: TryMapConcurrent requires a positive number of goroutines")

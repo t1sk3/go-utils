@@ -4,10 +4,8 @@
 // such as ComputeIfAbsent and Merge that happen atomically, which sync.Map cannot do
 // while running a function. It differs in how it works: a single read-write lock guards
 // the whole map, so it does not scale across many cores, not even for reads, which all
-// update the lock's reader count. ShardedMap splits the lock to reduce that. For
-// read-mostly maps with stable keys and no compound updates, prefer sync.Map.
-//
-// Set is the matching set, whose Add reports atomically whether a value was new.
+// update the lock's reader count. For read-mostly maps with stable keys and no
+// compound updates, prefer sync.Map.
 //
 // The compound updates are ComputeIfAbsent, ComputeIfPresent, Compute, Merge and
 // Replace, and the functions CompareAndSwap and CompareAndDelete for comparable values.

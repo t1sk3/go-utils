@@ -9,7 +9,6 @@ import (
 	"github.com/t1sk3/go-utils/types/optional"
 	"github.com/t1sk3/go-utils/types/pair"
 	"github.com/t1sk3/go-utils/types/pq"
-	"github.com/t1sk3/go-utils/types/result"
 )
 
 // Reverse returns a Stream of the elements in the opposite order. It has to read every
@@ -248,42 +247,6 @@ func Flatten[T any](s Stream[Stream[T]]) Stream[T] {
 			}
 		}
 	}}
-}
-
-// TryMap returns a Stream of the outcome of applying mapper, which can fail, to each
-// element. Every element produces a Result, so a failure does not stop the stream by
-// itself; pass the stream to CollectResults to stop at the first one, or handle each
-// Result as it comes:
-//
-//	numbers, err := stream.CollectResults(lines.TryMap(strconv.Atoi))
-//
-// TryMap runs mapper on the consuming goroutine, one element at a time. To run a
-// fallible mapper concurrently and stop at the first error, use TryMapConcurrent.
-func (s Stream[T]) TryMap[R any](mapper func(T) (R, error)) Stream[result.Result[R]] {
-	checkFunc(mapper == nil, "TryMap")
-	src := s.All()
-	return Stream[result.Result[R]]{size: s.size, seq: func(yield func(result.Result[R]) bool) {
-		for v := range src {
-			if !yield(result.Of(mapper(v))) {
-				return
-			}
-		}
-	}}
-}
-
-// CollectResults collects the values of a stream of Results into a slice, or returns
-// the first error. It stops reading at that error, so the stages before it do not run
-// for the elements after it. The slice is never nil on success and nil on failure.
-func CollectResults[T any](s Stream[result.Result[T]]) ([]T, error) {
-	out := make([]T, 0, sizeHint(s.size))
-	for r := range s.All() {
-		v, err := r.Get()
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, v)
-	}
-	return out, nil
 }
 
 // FromChannel returns a Stream of the values received from ch. It ends when ch is
