@@ -7,6 +7,16 @@ v0.7.0 is retracted.
 
 ## Unreleased
 
+## v0.8.0 (2026-12-24)
+
+A minor release, because it changes four signatures. Upgrading from v0.7.x:
+
+- If you assign `linked.Set` or `sorted.Set` `Add` or `Remove` to a function value or use
+  them through an interface, add the `int` result (see Changed). Plain calls compile
+  unchanged.
+- Uses of `Optional.Get` keep working, but staticcheck now reports them; replace them
+  with `OrZero`, which behaves the same.
+
 ### Added
 
 - `Stream.TryMapConcurrent(ctx, n, mapper)` maps on at most n goroutines with a function
@@ -14,7 +24,7 @@ v0.7.0 is retracted.
   source order. The first error cancels the context passed to the other calls, stops
   reading the source and is returned with a nil slice; if `ctx` ends first, its error is
   returned. It returns only after every call it started has finished, and panics are
-  raised again on the caller, as for `Parallel`. The README's I/O example uses it.
+  raised again on the caller, as for `Parallel`. The README's I/O example uses it. (#41)
 
 ### Changed (breaking)
 
@@ -22,13 +32,13 @@ v0.7.0 is retracted.
   return how many values they changed, like `set.Set`'s do. Calls that ignore the result
   compile unchanged. Code that stores these methods in a function value or relies on them
   in an interface breaks, for example `var add func(...int) = s.Add` or an interface with
-  `Add(...T)`: change the function type to `func(...int) int`, or wrap the call.
+  `Add(...T)`: change the function type to `func(...int) int`, or wrap the call. (#42)
 
 ### Deprecated
 
 - `optional.Optional.Get` is deprecated in favour of `OrZero` (same behaviour, clearer
   name), `Value` (to tell an absent value from a present zero value) and `MustGet` (to
-  panic when empty). It still works; staticcheck reports its uses (SA1019).
+  panic when empty). It still works; staticcheck reports its uses (SA1019). (#42)
 
 ### Documentation
 
@@ -38,14 +48,14 @@ v0.7.0 is retracted.
   (`User.Age`), several lines were bare expressions whose values were unused, `{ ... }`
   stood in for loop bodies, and the `pq` example compared deadlines with `cmp.Compare`,
   which a `time.Time` does not support. The `future` examples overwrote the first error
-  without checking it; they now return it.
+  without checking it; they now return it. (#38)
 - The README is now an overview: what the module is for, a "When not to use this"
   section, one short section per package with its main caveat, and the stability
   policy. The detail it dropped moved into the package documentation, including the
   `stream` API overview. The README's examples no longer ignore errors, `MapConcurrent`
   is shown with a function that cannot fail, and `concurrent.Map` now documents that
   the function passed to `ComputeIfAbsent`, `Compute` or `Merge` blocks every other
-  operation on the map, including `Get` of an unrelated key.
+  operation on the map, including `Get` of an unrelated key. (#39)
 - Package documentation now states, where it matters, the zero value, copy semantics,
   nil handling, panics, concurrency safety, ordering and complexity. Among others:
   `set.Set` is a value type that shares storage like a map, except that copies of an
@@ -53,13 +63,15 @@ v0.7.0 is retracted.
   pointers; the zero `pq.Queue`, `sorted.Map` and `sorted.Set` panic when used; the zero
   `future.Future` never completes; a panic in a `concurrent.Map` callback leaves the map
   unchanged; `stream` functions panic on nil functions and out-of-range counts when the
-  stage is built. The `pq` package example no longer uses `cmp.Compare` on a `time.Time`.
-- New runnable examples: `types`, `constraints`, `future.Any` and nested collectors.
+  stage is built. The `pq` package example no longer uses `cmp.Compare` on a
+  `time.Time`. (#40)
+- New runnable examples: `types`, `constraints`, `future.Any` and nested
+  collectors. (#40)
 - The README's performance section now compares streams with plain loops and the
   `slices` and `maps` packages, measured with `-benchmem -count=10`. The old table,
-  which compared against an earlier implementation of this library, is gone.
+  which compared against an earlier implementation of this library, is gone. (#40)
 - Added CONTRIBUTING.md, with the local checks, what a pull request needs and the scope
-  policy for new packages, and CLAUDE.md for AI coding agents.
+  policy for new packages, and CLAUDE.md for AI coding agents. (#40)
 
 ## v0.7.3 (2026-12-24)
 
