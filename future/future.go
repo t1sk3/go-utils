@@ -18,9 +18,6 @@
 //	pages, err := future.All(ctx, future.Go(fetchA), future.Go(fetchB))
 //	fastest, err := future.Any(ctx, future.Go(fromMirror1), future.Go(fromMirror2))
 //
-// Recover and OrElse replace a failure, and IsDone looks without waiting. GoCtx is Go
-// for a function that takes a context.
-//
 // A panic in the function becomes a *PanicError, whose Stack field holds the trace,
 // instead of crashing the program.
 //
@@ -76,17 +73,8 @@ func Go[T any](f func() (T, error)) *Future[T] {
 	if f == nil {
 		panic("future: Go requires a non-nil function")
 	}
-	return start(f, nil)
-}
-
-// start runs f on a new goroutine and returns a Future of its result. If after is not
-// nil, it is called once the Future has completed.
-func start[T any](f func() (T, error), after func()) *Future[T] {
 	fut := &Future[T]{done: make(chan struct{})}
 	go func() {
-		if after != nil {
-			defer after()
-		}
 		defer close(fut.done)
 		completed := false
 		defer func() {
@@ -309,57 +297,4 @@ func failure(recovered any) error {
 		recovered = "runtime.Goexit called"
 	}
 	return &PanicError{Value: recovered, Stack: debug.Stack()}
-}
-
-// GoCtx runs f on a new goroutine with ctx and returns a Future of its result. It is Go
-// for a function that takes a context, which is what lets the work itself be cancelled:
-//
-//	user := future.GoCtx(ctx, func(ctx context.Context) (User, error) { return fetchUser(ctx, id) })
-//
-// If ctx has already ended, f does not run and the Future holds the context's error.
-// Otherwise the Future completes when f returns, so f must watch ctx for cancelling to
-// have any effect. GoCtx panics if f is nil.
-func GoCtx[T any](ctx context.Context, f func(context.Context) (T, error)) *Future[T] {
-	if f == nil {
-		panic("future: GoCtx requires a non-nil function")
-	}
-	if err := ctx.Err(); err != nil {
-		return Failed[T](err)
-	}
-	return Go(func() (T, error) { return f(ctx) })
-}
-
-// IsDone reports whether the result is available, without waiting.
-func (f *Future[T]) IsDone() bool {
-	select {
-	case <-f.done:
-		return true
-	default:
-		return false
-	}
-}
-
-// Recover returns a Future that holds the value of f, or, if f fails, the result of fn
-// applied to its error. fn runs on a new goroutine once f has failed, and can return a
-// substitute value or another error:
-//
-//	page := future.Go(fetchLive).Recover(func(error) (Page, error) { return loadCached() })
-//
-// A panic in fn becomes a *PanicError, as with Go. Recover panics if fn is nil.
-func (f *Future[T]) Recover(fn func(error) (T, error)) *Future[T] {
-	if fn == nil {
-		panic("future: Recover requires a non-nil function")
-	}
-	return Go(func() (T, error) {
-		<-f.done
-		if f.err != nil {
-			return fn(f.err)
-		}
-		return f.value, nil
-	})
-}
-
-// OrElse returns a Future that holds the value of f, or fallback if f fails.
-func (f *Future[T]) OrElse(fallback T) *Future[T] {
-	return f.Recover(func(error) (T, error) { return fallback, nil })
 }

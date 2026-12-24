@@ -9,47 +9,13 @@ v0.7.0 is retracted.
 
 ### Added
 
-- `stream.ParallelStream`: `WithContext`, which stops reading the source and starting
-  stage calls once a context ends, and `Unordered`, which passes results on as they
-  finish instead of in source order. Ported from v0.7.0.
-- `stream`: `Reverse`, `Intersperse`, `Cycle`, `TakeLast`, `Top`, `MinBy`, `MaxBy`,
-  `ZipWith`, `ToChannel` and the functions `Unzip`, `Flatten` and
-  `FromChannel`. Ported from v0.7.0, with a fix: `FromChannel` and
-  `ToChannel` kept going after their context ended whenever a value was also ready,
-  because `select` picks a ready case at random.
-- `future`: `GoCtx`, and `Future.IsDone`, `Recover` and `OrElse`. Ported from v0.7.0.
-- `concurrent.Map`: `GetOrDefault`, `Replace`, `ComputeIfPresent`, `RemoveIf`, `Keys`
-  and `Values`, and the functions `CompareAndSwap` and `CompareAndDelete`. Ported from
-  v0.7.0, with a fix: a panic in `RemoveIf`'s predicate left the entries visited
-  before it removed, breaking the Map's promise that a panicking function changes
-  nothing.
-- `vector`: `Floor`, `Ceil`, `Round` and `ClampLength` on every vector type; `Vec3.Rotate`
-  around an axis; and the allocation-free `VecN.AddInPlace`, `SubInPlace` and
-  `ScaleInPlace`. Ported from v0.7.0.
-- `sorted.Map` and `sorted.Set`: `RangeClosed`, `From`, `Until`, `BackwardFrom` and
-  `BackwardRange` for the other kinds of bounds, and `Rank` and `At` for order
-  statistics in logarithmic time. Ported from v0.7.0. Each node now also stores its
-  subtree size; `Put` and `Get` benchmarks are unchanged within noise.
 - `linked`: `LRU`, a fixed-capacity cache with an eviction callback, and JSON encoding
   for `Map` (an object that keeps its key order) and `Set` (an array). Ported from
   v0.7.0, with fixes: a struct holding a `Map` or `Set` by value encoded it as `{}`; a
   key such as `"null"` or `" 1"` decoded into an integer key instead of failing; and a
   failed decode left the `Map` half replaced.
 - `optional`: `Field`, `FieldOf` and `NullField` tell a JSON field that was left out from
-  one that was null, for partial updates; `Equal` and `EqualFunc` compare Optionals as
-  function values. Ported from v0.7.0.
-- `pq`: `NewMin` and `NewMax` for ordered values, `Collect` from an iterator, and
-  `Queue.PushPop` and `Queue.RemoveFunc`. Ported from v0.7.0, with a fix: a panic in
-  `RemoveFunc`'s predicate could lose and duplicate elements; the queue is now left
-  unchanged.
-- `deque.Deque`: `Set` replaces a value by position, `Rotate` turns the Deque, and
-  `MarshalJSON` and `UnmarshalJSON` encode it as a JSON array from front to back. Ported
-  from v0.7.0, with `MarshalJSON` taking the Deque by value, so that a struct holding a
-  Deque encodes it even when the struct is passed by value; v0.7.0 encoded it as `{}`.
-- `set.Set`: `AddSeq` adds the values of an iterator, `Pop` removes and returns one value,
-  `HasAll` and `HasAny` test several values at once, and `ToSlice` returns the values as
-  a slice. Ported from v0.7.0, with a fix: popping a NaN no longer gives the Set new
-  storage, which broke the sharing between copies that `set.Set` documents.
+  one that was null, for partial updates. Ported from v0.7.0.
 
 ### Removed
 

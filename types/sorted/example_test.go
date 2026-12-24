@@ -56,22 +56,3 @@ func ExampleNewMap() {
 	// 2026-01-01 9.99
 	// 2026-01-05 10.99
 }
-
-// Rank and At answer order questions without walking the Map.
-func ExampleMap_At() {
-	scores := sorted.NewOrderedMap[int, string]()
-	for score, name := range map[int]string{72: "ana", 91: "bo", 64: "cy", 85: "di", 78: "ed"} {
-		scores.Put(score, name)
-	}
-	median, _ := scores.At(scores.Len() / 2).Value()
-	fmt.Println("median:", median.First, median.Second)
-	fmt.Println("scores below 80:", scores.Rank(80))
-	for score, name := range scores.BackwardFrom(85) {
-		fmt.Println(score, name)
-		break // the best score at or below 85
-	}
-	// Output:
-	// median: 78 ed
-	// scores below 80: 3
-	// 85 di
-}

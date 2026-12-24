@@ -2,7 +2,6 @@ package optional
 
 import (
 	"encoding/json"
-	"slices"
 	"testing"
 )
 
@@ -65,19 +64,6 @@ func TestFieldJSON(t *testing.T) {
 	// Decoding over an existing value replaces it.
 	if err := json.Unmarshal([]byte(`{"name":null}`), &p); err != nil || !p.Name.IsNull() {
 		t.Errorf("decoding null over a value left %v, %v", p.Name, err)
-	}
-}
-
-func TestEqual(t *testing.T) {
-	if !Equal(Of(1), Of(1)) || Equal(Of(1), Of(2)) || Equal(Of(0), Empty[int]()) || !Equal(Empty[int](), Empty[int]()) {
-		t.Errorf("Equal is wrong")
-	}
-	a, b := Of([]int{1, 2}), Of([]int{1, 2})
-	if !EqualFunc(a, b, slices.Equal) || EqualFunc(a, Of([]int{9}), slices.Equal) {
-		t.Errorf("EqualFunc is wrong for present values")
-	}
-	if EqualFunc(a, Empty[[]int](), slices.Equal) || !EqualFunc(Empty[[]int](), Empty[[]int](), slices.Equal) {
-		t.Errorf("EqualFunc is wrong for empty values")
 	}
 }
 

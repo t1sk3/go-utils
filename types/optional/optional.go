@@ -10,9 +10,8 @@
 //	email := findUser(id).FlatMap(User.Email) // when User.Email returns an Optional
 //	timeout := optional.FromMap(settings, "timeout").OrElse(30)
 //
-// Map and FlatMap are methods that can change the type, so calls chain. Equal and
-// EqualFunc compare two Optionals as function values. Field tells a JSON field that
-// was left out from one that was null, which a partial update needs.
+// Map and FlatMap are methods that can change the type, so calls chain. Field tells a
+// JSON field that was left out from one that was null, which a partial update needs.
 //
 // It encodes to JSON as its value, or null when empty; tag a field `json:",omitzero"` to
 // leave empty ones out. As a database column it scans NULL to empty (Scan), and Null, or
@@ -242,20 +241,4 @@ func (o Optional[T]) FlatMap[R any](f func(T) Optional[R]) Optional[R] {
 		return Optional[R]{}
 	}
 	return f(o.value)
-}
-
-// Equal reports whether a and b are both empty, or both hold the same value. For
-// comparable T it gives the same answer as a == b; it exists for use as a function
-// value, such as with slices.EqualFunc.
-func Equal[T comparable](a, b Optional[T]) bool {
-	return a.present == b.present && a.value == b.value
-}
-
-// EqualFunc reports whether a and b are both empty, or both hold values that eq
-// reports as equal. Use it when T is not comparable, such as a slice.
-func EqualFunc[T any](a, b Optional[T], eq func(T, T) bool) bool {
-	if !a.present || !b.present {
-		return a.present == b.present
-	}
-	return eq(a.value, b.value)
 }

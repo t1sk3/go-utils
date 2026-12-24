@@ -112,16 +112,14 @@
 // # Overview
 //
 //   - Sources: Of, FromSlice, FromSeq, FromSeq2, FromMap, FromOptional, OfNullable, Range,
-//     RangeClosed, RangeFrom, Iterate, IterateWhile, Generate, Concat, Flatten,
-//     FromChannel, Empty.
-//   - Intermediate methods: Filter, Map, FlatMap, DistinctBy, Scan, Zip, ZipWith,
-//     Enumerate, Chunk, Window, Intersperse, MapConcurrent, Peek, Limit, Skip, TakeLast,
-//     TakeWhile, DropWhile, Sorted, Top, Reverse, Cycle, Parallel.
-//   - Terminal methods: ToSlice, ToChannel, ForEach, Count, Reduce, Fold, Collect, Min,
-//     Max, MinBy, MaxBy, FindFirst, FindLast, AnyMatch, AllMatch, NoneMatch, Partition,
-//     GroupBy, CountBy, ToMap, ToMapMerge, TryMapConcurrent, All.
+//     RangeClosed, RangeFrom, Iterate, IterateWhile, Generate, Concat, Empty.
+//   - Intermediate methods: Filter, Map, FlatMap, DistinctBy, Scan, Zip, Enumerate, Chunk,
+//     Window, MapConcurrent, Peek, Limit, Skip, TakeWhile, DropWhile, Sorted, Parallel.
+//   - Terminal methods: ToSlice, ForEach, Count, Reduce, Fold, Collect, Min, Max,
+//     FindFirst, FindLast, AnyMatch, AllMatch, NoneMatch, Partition, GroupBy, CountBy,
+//     ToMap, ToMapMerge, TryMapConcurrent, All.
 //   - Functions: Distinct, Sort, Sum, Average, Summarize, Min, Max, ToSet, ToSeq2, Join,
-//     Unzip, Identity.
+//     Identity.
 //   - Comparators: Comparing, Reversed, ThenComparing, NilsFirst, NilsLast.
 //   - Operators, for Fold, Reduce and Scan: Add, Multiply.
 //   - Predicates: IsEven, IsOdd, IsPositive, IsNegative, IsZero, Equal, FixedPoint,

@@ -2,7 +2,6 @@ package vector
 
 import (
 	"fmt"
-	"math"
 
 	"github.com/t1sk3/go-utils/types/constraints"
 )
@@ -118,52 +117,6 @@ func (v Vec3[T]) Normalize() Vec3[T] {
 // Values of t outside [0, 1] extrapolate.
 func (v Vec3[T]) Lerp(o Vec3[T], t float64) Vec3[T] {
 	return Vec3[T]{lerp(v.X, o.X, t), lerp(v.Y, o.Y, t), lerp(v.Z, o.Z, t)}
-}
-
-// Rotate returns v rotated by rad radians around axis, counter-clockwise when looking
-// from the tip of axis towards the origin (the right-hand rule). The axis does not
-// need unit length. Rotating around the zero vector returns v unchanged.
-func (v Vec3[T]) Rotate(axis Vec3[T], rad float64) Vec3[T] {
-	l := axis.Length()
-	if l == 0 {
-		return v
-	}
-	// Rodrigues' formula: v cos + (k × v) sin + k (k · v)(1 - cos), with k the unit axis.
-	kx, ky, kz := float64(axis.X)/l, float64(axis.Y)/l, float64(axis.Z)/l
-	x, y, z := float64(v.X), float64(v.Y), float64(v.Z)
-	sin, cos := math.Sincos(rad)
-	along := (kx*x + ky*y + kz*z) * (1 - cos)
-	return Vec3[T]{
-		T(x*cos + (ky*z-kz*y)*sin + kx*along),
-		T(y*cos + (kz*x-kx*z)*sin + ky*along),
-		T(z*cos + (kx*y-ky*x)*sin + kz*along),
-	}
-}
-
-// ClampLength returns v shortened to length limit if it is longer, keeping its
-// direction, and v itself otherwise.
-func (v Vec3[T]) ClampLength(limit float64) Vec3[T] {
-	k, ok := clampScale(v.Length(), limit)
-	if !ok {
-		return v
-	}
-	return Vec3[T]{T(float64(v.X) * k), T(float64(v.Y) * k), T(float64(v.Z) * k)}
-}
-
-// Floor returns v with every component rounded down. Integer vectors are unchanged.
-func (v Vec3[T]) Floor() Vec3[T] {
-	return Vec3[T]{roundWith(v.X, math.Floor), roundWith(v.Y, math.Floor), roundWith(v.Z, math.Floor)}
-}
-
-// Ceil returns v with every component rounded up. Integer vectors are unchanged.
-func (v Vec3[T]) Ceil() Vec3[T] {
-	return Vec3[T]{roundWith(v.X, math.Ceil), roundWith(v.Y, math.Ceil), roundWith(v.Z, math.Ceil)}
-}
-
-// Round returns v with every component rounded to the nearest integer, halves away
-// from zero. Integer vectors are unchanged.
-func (v Vec3[T]) Round() Vec3[T] {
-	return Vec3[T]{roundWith(v.X, math.Round), roundWith(v.Y, math.Round), roundWith(v.Z, math.Round)}
 }
 
 // AngleTo returns the angle between v and o in radians, in [0, π]. It returns 0 if
