@@ -1,6 +1,8 @@
 package stream_test
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -33,4 +35,27 @@ func ExampleParallelStream_Map() {
 		ToSlice()
 	fmt.Println(labels)
 	// Output: [#1 #2 #3]
+}
+
+func ExampleStream_TryMapConcurrent() {
+	// fetch stands in for an HTTP request that honours its context.
+	fetch := func(ctx context.Context, url string) (int, error) {
+		if strings.Contains(url, "missing") {
+			return 0, errors.New("404 " + url)
+		}
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
+		return len(url), nil
+	}
+	ctx := context.Background()
+
+	sizes, err := stream.Of("a.example/x", "b.example/yy").TryMapConcurrent(ctx, 4, fetch)
+	fmt.Println(sizes, err)
+
+	sizes, err = stream.Of("a.example/x", "b.example/missing").TryMapConcurrent(ctx, 4, fetch)
+	fmt.Println(sizes == nil, err)
+	// Output:
+	// [11 12] <nil>
+	// true 404 b.example/missing
 }

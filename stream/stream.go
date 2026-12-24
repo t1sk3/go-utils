@@ -100,9 +100,14 @@
 //		Sequential().
 //		Count()
 //
-// Each
-// element costs on the order of a microsecond of coordination, so this suits I/O and
-// heavy computation, not cheap functions. See ParallelStream for its guarantees.
+// Each element costs on the order of a microsecond of coordination, so this suits I/O
+// and heavy computation, not cheap functions. See ParallelStream for its guarantees.
+//
+// Parallel stages take functions that can neither fail nor be cancelled. For work that
+// can, such as I/O, use TryMapConcurrent, which passes a context to each call and stops
+// at the first error:
+//
+//	pages, err := stream.FromSlice(urls).TryMapConcurrent(ctx, 8, fetch)
 //
 // # Overview
 //
@@ -112,7 +117,7 @@
 //     Window, MapConcurrent, Peek, Limit, Skip, TakeWhile, DropWhile, Sorted, Parallel.
 //   - Terminal methods: ToSlice, ForEach, Count, Reduce, Fold, Collect, Min, Max,
 //     FindFirst, FindLast, AnyMatch, AllMatch, NoneMatch, Partition, GroupBy, CountBy,
-//     ToMap, ToMapMerge, All.
+//     ToMap, ToMapMerge, TryMapConcurrent, All.
 //   - Functions: Distinct, Sort, Sum, Average, Summarize, Min, Max, ToSet, ToSeq2, Join,
 //     Identity.
 //   - Comparators: Comparing, Reversed, ThenComparing, NilsFirst, NilsLast.
@@ -126,7 +131,8 @@
 // # Arguments
 //
 // Functions passed to a Stream must not be nil, and counts and sizes must be in range
-// (Limit and Skip take n >= 0; Chunk, Window, Parallel and MapConcurrent take n > 0).
+// (Limit and Skip take n >= 0; Chunk, Window, Parallel, MapConcurrent and
+// TryMapConcurrent take n > 0).
 // A violation panics when the stage is built, not later in the terminal operation.
 // A panic inside a function you pass propagates to the caller of the terminal
 // operation, as it would from a loop.

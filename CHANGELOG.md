@@ -7,6 +7,15 @@ v0.7.0 is retracted.
 
 ## Unreleased
 
+### Added
+
+- `Stream.TryMapConcurrent(ctx, n, mapper)` maps on at most n goroutines with a function
+  that takes a context and can fail, such as an HTTP request, and returns the results in
+  source order. The first error cancels the context passed to the other calls, stops
+  reading the source and is returned with a nil slice; if `ctx` ends first, its error is
+  returned. It returns only after every call it started has finished, and panics are
+  raised again on the caller, as for `Parallel`. The README's I/O example uses it.
+
 ### Documentation
 
 - Every Go snippet in the README is now compiled by `go test` (`internal/readme`), and the
