@@ -7,24 +7,37 @@ v0.7.0 is retracted.
 
 ## Unreleased
 
+## v0.7.3 (2026-12-24)
+
+Compatible fixes only. It also carries the retraction of v0.7.0.
+
 ### Fixed
 
 - `vector.VecN` `Length` and `Distance` return `+Inf` instead of NaN when more than one
-  component is infinite, as `Vec2`, `Vec3` and `math.Hypot` do.
+  component is infinite, as `Vec2`, `Vec3` and `math.Hypot` do. (#27)
 - `future.Any` returns the joined errors when every future has already failed, even if
-  the context has ended. It used to return the context's error.
-- The `sorted` example in the README and package documentation used
-  `sorted.NewOrderedMap[time.Time, float64]()`, which does not compile because
-  `time.Time` is not `cmp.Ordered`. It now uses `sorted.NewMap[time.Time, float64](time.Time.Compare)`.
+  the context has ended. It used to return the context's error. (#27)
 - `linked.Map` and `linked.Set` `PopFirst` and `PopLast` remove an entry whose key is not
   equal to itself, such as NaN. They used to return it without removing it, so `Len`
   never dropped and an eviction loop such as `for m.Len() > limit { m.PopFirst() }` never
   ended. Popping such an entry takes time linear in `Len`; other pops stay constant time.
+  (#29)
+- The `sorted` example in the README and package documentation used
+  `sorted.NewOrderedMap[time.Time, float64]()`, which does not compile because
+  `time.Time` is not `cmp.Ordered`. It now uses
+  `sorted.NewMap[time.Time, float64](time.Time.Compare)`, and `ExampleNewMap` runs it. (#28)
 
 ### Retracted
 
-- v0.7.0, which was tagged from a branch that never reached `main`. The `retract`
-  directive in `go.mod` takes effect once a version carrying it, v0.7.3, is published.
+- v0.7.0, which was tagged from a branch that never reached `main`. Once v0.7.3 is
+  published, `go get` no longer selects v0.7.0 and `go list -m -u` reports it as
+  retracted. (#35)
+
+### Release process
+
+Not part of the module's API: the CHANGELOG now covers every release (#35), and
+`scripts/release-check.sh`, a tag workflow and an informational API report guard
+future releases (#36).
 
 ## v0.7.2 (2026-11-18)
 
