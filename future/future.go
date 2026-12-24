@@ -10,6 +10,17 @@
 //	...
 //	o, err := orders.Get(ctx)
 //
+// A Future can be read any number of times, from any goroutine. Then chains a second
+// step that may change the type, All waits for every future and fails fast, and Any
+// returns the first success:
+//
+//	total := future.Go(fetchCart).Then(priceCart)
+//	pages, err := future.All(ctx, future.Go(fetchA), future.Go(fetchB))
+//	fastest, err := future.Any(ctx, future.Go(fromMirror1), future.Go(fromMirror2))
+//
+// A panic in the function becomes a *PanicError, whose Stack field holds the trace,
+// instead of crashing the program.
+//
 // Canceling the context passed to Get stops the wait, not the work. To cancel the work,
 // have its function observe a context of its own, as above.
 package future

@@ -1,7 +1,25 @@
 // Package optional provides Optional, a container for a value that may or may not be present.
 //
 // Optional is a small value type: creating, copying and querying one never allocates.
-// The zero value is an empty Optional, so it can be declared and used without initialisation.
+// The zero value is an empty Optional, so it can be declared and used without
+// initialisation. Copies are independent, although a value of a reference type, such as
+// a pointer or slice, is shared as with any assignment.
+//
+//	port := optional.OfOk(os.LookupEnv("PORT")).OrElse("8080")
+//	name := findUser(id).Map(User.Name).OrElse("anonymous")
+//	email := findUser(id).FlatMap(User.Email) // when User.Email returns an Optional
+//	timeout := optional.FromMap(settings, "timeout").OrElse(30)
+//
+// Map and FlatMap are methods that can change the type, so calls chain.
+//
+// It encodes to JSON as its value, or null when empty; tag a field `json:",omitzero"` to
+// leave empty ones out. As a database column it scans NULL to empty (Scan), and Null, or
+// SQL, writes it back, because Optional's own Value method cannot also implement
+// driver.Valuer:
+//
+//	var email optional.Optional[string]
+//	err := db.QueryRow("SELECT email FROM users WHERE id = $1", id).Scan(&email)
+//	_, err = db.Exec("UPDATE users SET email = $1 WHERE id = $2", email.SQL(), id)
 package optional
 
 import (

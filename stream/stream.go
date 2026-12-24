@@ -1,14 +1,28 @@
 // Package stream provides Stream, a lazy, chainable pipeline over a sequence of values.
 //
+//	adults := stream.FromSlice(users).
+//		Filter(func(u User) bool { return u.Age() >= 18 }).
+//		Sorted(func(a, b User) int { return cmp.Compare(a.Name(), b.Name()) }).
+//		Limit(10).
+//		ToSlice()
+//
+// # Laziness
+//
 // Intermediate operations (Filter, Map, Limit, Sorted, ...) only describe work; nothing
 // runs until a terminal operation (ToSlice, ForEach, Count, Reduce, ...) is called.
 // Elements then flow through the whole pipeline one at a time, so no intermediate
 // slices are allocated, and operations such as Limit, FindFirst and AnyMatch stop
 // pulling from the source as soon as they have their answer. This also makes
-// infinite streams (Iterate, Generate) safe to use with Limit or TakeWhile.
+// infinite streams (Iterate, Generate, RangeFrom) safe to use with Limit or TakeWhile:
+//
+//	powers := stream.Iterate(1, func(i int) int { return i * 2 }).Limit(10).ToSlice() // [1 2 4 ... 512]
+//
+// Sorted, Sort and FindLast are the exceptions: they have to see every element first.
+//
+// # Methods and functions
 //
 // Operations that change the element type, such as Map, FlatMap, Scan and Fold, are
-// methods, so pipelines chain from left to right:
+// methods, using the generic methods of Go 1.27, so pipelines chain from left to right:
 //
 //	names := stream.FromSlice(users).Filter(User.IsActive).Map(User.Name).ToSlice()
 //
@@ -16,15 +30,107 @@
 // Distinct, are package-level functions, because a method cannot add a constraint to
 // its receiver's type parameter:
 //
-//	total := stream.Sum(stream.FromSlice(orders).Map(Order.Amount))
+//	total := stream.Sum(stream.FromSlice(orders).Map(Order.Total))
+//	csv := stream.Join(stream.Distinct(stream.Of("a", "b", "a")), ",") // "a,b"
 //
 // When a method's type argument cannot be inferred, as with a bare nil, give it
 // explicitly: s.Map[string](nil).
 //
+// # Iterators
+//
+// Streams interoperate with iter.Seq: FromSeq wraps one and All returns one, so streams
+// work with range loops and the standard library. Two-value iterators come in as
+// streams of pair.Pair with FromSeq2 or FromMap, and go back out with ToSeq2:
+//
+//	for k := range stream.Sort(stream.FromSeq(maps.Keys(m))).All() { ... }
+//	for i, name := range stream.ToSeq2(names.Enumerate()) { ... }
+//	byID := maps.Collect(stream.ToSeq2(ids.Zip(users)))
+//
+// # Batches, windows and running totals
+//
+// Chunk, Window and Scan work on infinite streams too:
+//
+//	for batch := range rows.Chunk(500).All() { ... }  // slices of up to 500 rows
+//	avg := prices.Window(7).Map(mean)                  // 7-day moving average
+//	balance := changes.Scan(0, stream.Add)             // running total
+//
+// # Collectors
+//
+// Collect reduces a stream with a Collector. Collectors are the counterparts of Java's
+// Collectors, and their strength is that they nest, so a grouping can reduce each group
+// instead of keeping its elements:
+//
+//	averageAge := users.Collect(stream.GroupingBy(User.Team, stream.Averaging(User.Age)))
+//	activeByTeam := users.Collect(stream.GroupingBy(User.Team,
+//		stream.Filtering(User.IsActive, stream.Counting[User]())))
+//
+// For a single reduction, GroupBy, CountBy, Sum and Join are shorter and faster. Go
+// cannot infer a collector's element type from where it is used, so the collectors
+// without a function argument need it spelled out: Counting[User]().
+//
+// # Predicates, operators and comparators
+//
+// Ready-made predicates (IsEven, Between, In, ...) and the combinators Not, And and Or
+// can be passed to Filter, TakeWhile, AnyMatch and the like. A plain generic predicate
+// is inferred, but one passed to a combinator must be instantiated explicitly:
+//
+//	stream.Range(0, 10).Filter(stream.IsEven)                  // 0 2 4 6 8
+//	stream.Range(0, 10).Filter(stream.Not(stream.IsEven[int])) // 1 3 5 7 9
+//
+// Add and Multiply are generic + and * for Fold, Reduce, Scan and Folding:
+// s.Fold(1, stream.Multiply) is the product of s. Integer results wrap around on
+// overflow, as Go's operators do.
+//
+// Comparing, Reversed, ThenComparing, NilsFirst and NilsLast build comparators for
+// Sorted, Min and Max. They are ordinary comparison functions, so they also work with
+// slices.SortFunc:
+//
+//	byAge := stream.Comparing(User.Age)
+//	oldestFirst := users.Sorted(stream.Reversed(byAge))
+//
+// # Parallel stages
+//
+// Parallel runs the stages after it on several goroutines until Sequential, keeping
+// results in source order. Infinite sources work, and a panic in a stage comes back on
+// the consuming goroutine. MapConcurrent is the shorthand for a single stage:
+//
+//	ok := stream.FromSlice(images).Parallel(runtime.GOMAXPROCS(0)).
+//		Map(resize).
+//		Filter(isValid).
+//		Sequential().
+//		Count()
+//
+// Each
+// element costs on the order of a microsecond of coordination, so this suits I/O and
+// heavy computation, not cheap functions. See ParallelStream for its guarantees.
+//
+// # Overview
+//
+//   - Sources: Of, FromSlice, FromSeq, FromSeq2, FromMap, FromOptional, OfNullable, Range,
+//     RangeClosed, RangeFrom, Iterate, IterateWhile, Generate, Concat, Empty.
+//   - Intermediate methods: Filter, Map, FlatMap, DistinctBy, Scan, Zip, Enumerate, Chunk,
+//     Window, MapConcurrent, Peek, Limit, Skip, TakeWhile, DropWhile, Sorted, Parallel.
+//   - Terminal methods: ToSlice, ForEach, Count, Reduce, Fold, Collect, Min, Max,
+//     FindFirst, FindLast, AnyMatch, AllMatch, NoneMatch, Partition, GroupBy, CountBy,
+//     ToMap, ToMapMerge, All.
+//   - Functions: Distinct, Sort, Sum, Average, Summarize, Min, Max, ToSet, ToSeq2, Join,
+//     Identity.
+//   - Comparators: Comparing, Reversed, ThenComparing, NilsFirst, NilsLast.
+//   - Operators, for Fold, Reduce and Scan: Add, Multiply.
+//   - Predicates: IsEven, IsOdd, IsPositive, IsNegative, IsZero, Equal, FixedPoint,
+//     GreaterThan, LessThan, AtLeast, AtMost, Between, In, Not, And, Or.
+//   - Collectors: IntoSlice, IntoSet, Joining, Counting, Summing, Averaging, MinBy, MaxBy,
+//     Folding, GroupingBy, PartitioningBy, Mapping, FlatMapping, Filtering,
+//     CollectingAndThen, Teeing, and NewCollector for your own.
+//
+// # Reuse
+//
 // Streams are values and every operation returns a new Stream, so a Stream can be
 // shared and extended freely. A Stream built from a slice, range or generator can be
 // consumed any number of times; one built with FromSeq is only as reusable as the
-// iter.Seq it wraps. The zero value is an empty Stream.
+// iter.Seq it wraps. The zero value is an empty Stream. Every terminal operation keeps
+// its state to itself, so several goroutines may consume the same Stream at once if
+// its source and the functions passed to it are safe for concurrent use.
 package stream
 
 import (

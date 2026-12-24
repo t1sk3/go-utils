@@ -10,6 +10,11 @@
 // and Clear can. If T is an interface type, a value holding something unhashable, such
 // as a slice, makes the method panic.
 //
+// Besides Add, Has and Remove, a Set has the set operations Union, Intersection,
+// Difference and SymmetricDifference, the tests IsSubsetOf, IsSupersetOf, IsDisjoint and
+// Equal, and iterates with All. Add, Remove, RemoveIf and RetainAll return how many
+// values they changed. A Set encodes to JSON as an array in a stable order.
+//
 // Like a map, a Set refers to shared storage: copying a non-empty Set gives a second
 // handle to the same elements. Use Clone for an independent copy. A Set is not safe
 // for concurrent use without external locking.

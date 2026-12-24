@@ -21,8 +21,13 @@ import (
 // If K is an interface type, a key holding something unhashable, such as a slice,
 // makes the method panic, as it does for a built-in map. The Map stays usable.
 //
-// Functions passed to ComputeIfAbsent, Compute and Merge run while the Map is locked.
-// They must be short and must not call methods of the same Map, which would deadlock.
+// Functions passed to ComputeIfAbsent, Compute and Merge run while the whole Map is
+// write-locked, so every other operation waits for them, including Get of an unrelated
+// key: while a ComputeIfAbsent function runs for 300 ms, such a Get waits 300 ms. Keep these functions cheap, and do not call methods of the same Map from
+// them, which would deadlock. For a slow load, such as parsing a template or a network
+// call, look the key up with Get, compute the value without the lock, and store it with
+// PutIfAbsent, which keeps whichever value arrived first; the value may then be computed
+// more than once.
 type Map[K comparable, V any] struct {
 	mu sync.RWMutex
 	m  map[K]V
