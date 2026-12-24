@@ -48,6 +48,7 @@ top := stream.FromMap(counts).
 | [`result`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/result) | `Result[T]`, a value or an error as one value, for slices and channels of outcomes |
 | [`set`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/set) | `Set[T]`, an unordered collection of distinct values |
 | [`deque`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque) | `Deque[T]`, a double-ended queue, also a FIFO queue or a stack |
+| [`ring`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/ring) | `Ring[T]`, a fixed-size buffer that overwrites its oldest value |
 | [`pq`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pq) | `Queue[T]`, a priority queue ordered by a comparator |
 | [`sorted`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted) | `Map[K, V]` and `Set[T]` in comparator order, with floor, ceiling and range queries |
 | [`bimap`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/bimap) | `BiMap[K, V]`, a one-to-one map looked up from either side |
@@ -203,6 +204,22 @@ next, ok := q.PopFront().Value() // FIFO; use PopBack for a stack
 pointer. It is not safe for concurrent use.
 
 Reference: [`deque` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/deque)
+
+### ring
+
+`Ring[T]` keeps the last n values in fixed memory: recent log lines, the latest samples
+of a metric. `Push` returns the value it overwrote, if any.
+
+```go
+recent := ring.New[string](100)
+recent.Push(line) // the 101st line pushes out the first
+lines := recent.ToSlice() // oldest to newest
+```
+
+**Caveat:** create it with `ring.New`; the zero value has no room. Unlike `Deque`, it
+never grows. Not safe for concurrent use.
+
+Reference: [`ring` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/ring)
 
 ### pq
 
