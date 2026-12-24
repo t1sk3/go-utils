@@ -70,12 +70,12 @@ func ExampleRangeClosed() {
 
 func ExampleRangeFrom() {
 	// The first square above 50, with no upper bound to guess.
-	fmt.Println(stream.RangeFrom(1).Filter(func(n int) bool { return n*n > 50 }).FindFirst().Get())
+	fmt.Println(stream.RangeFrom(1).Filter(func(n int) bool { return n*n > 50 }).FindFirst().MustGet())
 	// Output: 8
 }
 
 func ExampleAverage() {
-	fmt.Println(stream.Average(stream.Of(1, 2, 6)).Get())
+	fmt.Println(stream.Average(stream.Of(1, 2, 6)).MustGet())
 	// Output: 3
 }
 
@@ -132,7 +132,7 @@ func ExampleStream_Scan() {
 
 func ExampleStream_FindLast() {
 	lastEven := stream.Range(0, 10).Filter(stream.IsEven).FindLast()
-	fmt.Println(lastEven.Get())
+	fmt.Println(lastEven.MustGet())
 	// Output: 8
 }
 
@@ -199,7 +199,7 @@ func ExampleAdd() {
 
 func ExampleMultiply() {
 	fmt.Println(stream.RangeClosed(1, 5).Fold(1, stream.Multiply))
-	fmt.Println(stream.Of(1.5, 2, 4).Reduce(stream.Multiply).Get())
+	fmt.Println(stream.Of(1.5, 2, 4).Reduce(stream.Multiply).MustGet())
 	// Output:
 	// 120
 	// 12

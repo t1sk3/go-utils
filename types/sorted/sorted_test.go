@@ -373,3 +373,23 @@ func TestPutReturnsPrevious(t *testing.T) {
 		t.Errorf("Len() = %d after replacing values", m.Len())
 	}
 }
+
+// Add and Remove report how many values they changed, as set.Set's do.
+func TestSetAddRemoveCounts(t *testing.T) {
+	s := NewOrderedSet[int]()
+	if n := s.Add(3, 1, 3); n != 2 {
+		t.Errorf("Add(3, 1, 3) = %d, want 2", n)
+	}
+	if n := s.Add(1, 2); n != 1 {
+		t.Errorf("Add(1, 2) = %d, want 1", n)
+	}
+	if n := s.Remove(3, 9, 3); n != 1 {
+		t.Errorf("Remove(3, 9, 3) = %d, want 1", n)
+	}
+	if n := s.Remove(); n != 0 {
+		t.Errorf("Remove() = %d, want 0", n)
+	}
+	if got := s.String(); got != "Set[1 2]" {
+		t.Errorf("s = %s, want Set[1 2]", got)
+	}
+}

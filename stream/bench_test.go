@@ -22,7 +22,7 @@ func BenchmarkFilterMapReduce(b *testing.B) {
 		sink = FromSlice(ints10k).
 			Filter(func(i int) bool { return i%2 == 0 }).
 			Map(func(i int) int { return i * 3 }).
-			Reduce(func(a, b int) int { return a + b }).Get()
+			Reduce(func(a, b int) int { return a + b }).OrZero()
 	}
 }
 
@@ -46,7 +46,7 @@ func BenchmarkFilterLimit1M(b *testing.B) {
 
 func BenchmarkFilterFindFirst10k(b *testing.B) {
 	for b.Loop() {
-		sink = FromSlice(ints10k).Filter(func(i int) bool { return i > 5000 }).FindFirst().Get()
+		sink = FromSlice(ints10k).Filter(func(i int) bool { return i > 5000 }).FindFirst().OrZero()
 	}
 }
 

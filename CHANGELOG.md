@@ -16,6 +16,20 @@ v0.7.0 is retracted.
   returned. It returns only after every call it started has finished, and panics are
   raised again on the caller, as for `Parallel`. The README's I/O example uses it.
 
+### Changed (breaking)
+
+- `linked.Set.Add`, `linked.Set.Remove`, `sorted.Set.Add` and `sorted.Set.Remove` now
+  return how many values they changed, like `set.Set`'s do. Calls that ignore the result
+  compile unchanged. Code that stores these methods in a function value or relies on them
+  in an interface breaks, for example `var add func(...int) = s.Add` or an interface with
+  `Add(...T)`: change the function type to `func(...int) int`, or wrap the call.
+
+### Deprecated
+
+- `optional.Optional.Get` is deprecated in favour of `OrZero` (same behaviour, clearer
+  name), `Value` (to tell an absent value from a present zero value) and `MustGet` (to
+  panic when empty). It still works; staticcheck reports its uses (SA1019).
+
 ### Documentation
 
 - Every Go snippet in the README is now compiled by `go test` (`internal/readme`), and the
