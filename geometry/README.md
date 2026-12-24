@@ -1,9 +1,9 @@
 # go-utils/geometry
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/t1sk3/go-
-utils/geometry.svg)](https://pkg.go.dev/github.com/t1sk3/go-utils/geometry) Euclidean
-vectors over any integer or floating-point type. Part of [go-utils](../README.md); it
-depends only on the standard library and [`go-utils/core`](../core).
+[![Go Reference](https://pkg.go.dev/badge/github.com/t1sk3/go-utils/geometry.svg)](https://pkg.go.dev/github.com/t1sk3/go-utils/geometry)
+
+Euclidean vectors over any integer or floating-point type. Part of [go-utils](../README.md), it depends only on the standard
+library and [`go-utils/core`](../core).
 
 ```bash
 go get github.com/t1sk3/go-utils/geometry
