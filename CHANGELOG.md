@@ -9,6 +9,9 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `optional`: `Field`, `FieldOf` and `NullField` tell a JSON field that was left out from
+  one that was null, for partial updates; `Equal` and `EqualFunc` compare Optionals as
+  function values. Ported from v0.7.0.
 - `pq`: `NewMin` and `NewMax` for ordered values, `Collect` from an iterator, and
   `Queue.PushPop` and `Queue.RemoveFunc`. Ported from v0.7.0, with a fix: a panic in
   `RemoveFunc`'s predicate could lose and duplicate elements; the queue is now left
