@@ -20,15 +20,41 @@ jobs:
           # The ancestry check needs the full history of main, not just the tag.
           fetch-depth: 0
 
+      # A root release is tagged vX.Y.Z, a nested module's release dir/vX.Y.Z, such as
+      # core/v0.1.0. Split the tag into the module directory and the version.
+      - name: Parse tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          case $TAG in
+            */*) dir=${TAG%/*} version=${TAG##*/} ;;
+            *) dir=. version=$TAG ;;
+          esac
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Module directory $dir, version $version"
+
       - name: Valid semantic version
         env:
           TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
           # vMAJOR.MINOR.PATCH with an optional pre-release, as the go command accepts
           # for a module version. Build metadata (+...) is not allowed.
           semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(\.(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?$'
-          if ! printf '%s\n' "$TAG" | grep -qE "$semver"; then
-            echo "::error::Tag $TAG is not a valid module version such as v0.7.3. The go command ignores it."
+          if ! printf '%s\n' "$VERSION" | grep -qE "$semver"; then
+            echo "::error::Tag $TAG does not end in a valid module version such as v0.7.3 or core/v0.1.0. The go command ignores it."
+            exit 1
+          fi
+
+      - name: Tag names a module
+        env:
+          TAG: ${{ github.ref_name }}
+          DIR: ${{ steps.tag.outputs.dir }}
+        run: |
+          if ! git cat-file -e "refs/tags/$TAG:$DIR/go.mod" 2>/dev/null; then
+            echo "::error::Tag $TAG names $DIR, which has no go.mod at that commit, so the go command ignores it."
             exit 1
           fi
 
@@ -45,9 +71,11 @@ jobs:
       - name: CHANGELOG has a section
         env:
           TAG: ${{ github.ref_name }}
+          DIR: ${{ steps.tag.outputs.dir }}
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          escaped=$(printf '%s' "$TAG" | sed 's/\./\\./g')
-          if ! git show "refs/tags/$TAG:CHANGELOG.md" | grep -qE "^## (.* )?${escaped}( |$)"; then
-            echo "::error::CHANGELOG.md at $TAG has no '## $TAG' section."
+          escaped=$(printf '%s' "$VERSION" | sed 's/\./\\./g')
+          if ! git show "refs/tags/$TAG:$DIR/CHANGELOG.md" | grep -qE "^## (.* )?${escaped}( |$)"; then
+            echo "::error::$DIR/CHANGELOG.md at $TAG has no '## $VERSION' section."
             exit 1
           fi

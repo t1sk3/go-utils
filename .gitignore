@@ -1,5 +1,5 @@
-# Local workspace files. This repository is a single module, so a go.work is only ever
-# a personal setup and must not be committed.
+# Local workspace files. CI and users build each module with GOWORK=off, so a go.work
+# is only ever a personal setup and must not be committed.
 go.work
 go.work.sum
 
