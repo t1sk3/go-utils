@@ -106,7 +106,7 @@ func (s Stream[T]) TryMapConcurrent[R any](ctx context.Context, n int, mapper fu
 	// because tasks stops reading the source once ctx is cancelled.
 	out := make([]R, 0, sizeHint(s.size))
 	failed := false
-	runParallel(tasks, n, func(r tryResult[R]) bool {
+	runParallel(tasks, n, nil, func(r tryResult[R]) bool {
 		if r.err != nil {
 			failed = true
 		}

@@ -9,6 +9,9 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `stream.ParallelStream`: `WithContext`, which stops reading the source and starting
+  stage calls once a context ends, and `Unordered`, which passes results on as they
+  finish instead of in source order. Ported from v0.7.0.
 - `stream`: `Reverse`, `Intersperse`, `Cycle`, `TakeLast`, `Top`, `MinBy`, `MaxBy`,
   `ZipWith`, `TryMap`, `ToChannel` and the functions `Unzip`, `Flatten`,
   `CollectResults` and `FromChannel`. Ported from v0.7.0, with a fix: `FromChannel` and
