@@ -47,8 +47,8 @@ release and how to adapt. To report a security problem, see [SECURITY.md](SECURI
 import "github.com/t1sk3/go-utils/stream"
 
 adults := stream.FromSlice(users).
-	Filter(func(u User) bool { return u.Age >= 18 }).
-	Sorted(func(a, b User) int { return cmp.Compare(a.Name, b.Name) }).
+	Filter(func(u User) bool { return u.Age() >= 18 }).
+	Sorted(func(a, b User) int { return cmp.Compare(a.Name(), b.Name()) }).
 	Limit(10).
 	ToSlice()
 ```
@@ -59,7 +59,7 @@ no intermediate slices, and `Limit`, `FindFirst`, `AnyMatch` etc. stop reading t
 source as soon as they have their answer, so infinite streams work too:
 
 ```go
-stream.Iterate(1, func(i int) int { return i * 2 }).Limit(10).ToSlice() // [1 2 4 ... 512]
+powers := stream.Iterate(1, func(i int) int { return i * 2 }).Limit(10).ToSlice() // [1 2 4 ... 512]
 ```
 
 Operations that change the element type are methods too (Go 1.27 generic methods), so
@@ -67,7 +67,7 @@ pipelines read left to right:
 
 ```go
 names := stream.FromSlice(users).Filter(User.IsActive).Map(User.Name).ToSlice()
-byTeam := stream.FromSlice(users).GroupBy(func(u User) string { return u.Team })
+byTeam := stream.FromSlice(users).GroupBy(User.Team)
 lengths := stream.Of("go", "rust").Fold(0, func(n int, w string) int { return n + len(w) })
 ```
 
@@ -85,20 +85,26 @@ explicitly: `s.Map[string](nil)`.
 Streams interoperate with `iter.Seq`, so they work with `range` and the standard library:
 
 ```go
-for k := range stream.Sort(stream.FromSeq(maps.Keys(m))).All() { ... }
+for k := range stream.Sort(stream.FromSeq(maps.Keys(m))).All() {
+	fmt.Println(k)
+}
 ```
 
 Two-value iterators come in as streams of `pair.Pair` and go back out with `ToSeq2`:
 
 ```go
-for i, name := range stream.ToSeq2(names.Enumerate()) { ... }
+for i, name := range stream.ToSeq2(names.Enumerate()) {
+	fmt.Println(i, name)
+}
 byID := maps.Collect(stream.ToSeq2(ids.Zip(users)))
 ```
 
 Batching, sliding windows and running totals work on infinite streams too:
 
 ```go
-for batch := range rows.Chunk(500).All() { db.InsertMany(batch) }
+for batch := range rows.Chunk(500).All() {
+	db.InsertMany(batch)
+}
 avg := prices.Window(7).Map(mean)                                // 7-day moving average
 balance := changes.Scan(0, func(t, c int) int { return t + c })
 ```
@@ -115,10 +121,10 @@ activeByTeam := users.Collect(stream.GroupingBy(User.Team,
 Common predicates are built in, and `Not`, `And` and `Or` combine them:
 
 ```go
-stream.Range(0, 10).Filter(stream.IsEven)                    // 0 2 4 6 8
-stream.Range(0, 10).Filter(stream.Not(stream.IsEven[int]))   // 1 3 5 7 9
-stream.FromSlice(ages).Filter(stream.Between(13, 19))
-stream.FromSlice(names).Filter(stream.Not(stream.IsZero[string]))
+evens := stream.Range(0, 10).Filter(stream.IsEven)                  // 0 2 4 6 8
+odds := stream.Range(0, 10).Filter(stream.Not(stream.IsEven[int])) // 1 3 5 7 9
+teens := stream.FromSlice(ages).Filter(stream.Between(13, 19))
+named := stream.FromSlice(names).Filter(stream.Not(stream.IsZero[string]))
 ```
 
 `Parallel` runs the stages after it on several goroutines, until `Sequential` returns to
@@ -141,9 +147,9 @@ computation, not cheap functions. See [Performance](#performance) for measuremen
 `Comparing`, `Reversed` and `ThenComparing` build comparators for `Sorted`, `Min` and `Max`:
 
 ```go
-byAge := stream.Comparing(func(u User) int { return u.Age })
-byName := stream.Comparing(func(u User) string { return u.Name })
-stream.FromSlice(users).Sorted(stream.ThenComparing(stream.Reversed(byAge), byName)) // oldest first, then by name
+byAge := stream.Comparing(User.Age)
+byName := stream.Comparing(User.Name)
+oldestFirst := stream.FromSlice(users).Sorted(stream.ThenComparing(stream.Reversed(byAge), byName)) // oldest first, then by name
 ```
 
 | | |
@@ -164,7 +170,9 @@ import "github.com/t1sk3/go-utils/types/optional"
 
 port := optional.OfOk(os.LookupEnv("PORT")).OrElse("8080")
 
-if u, ok := findUser(id).Value(); ok { ... }
+if u, ok := findUser(id).Value(); ok {
+	greet(u)
+}
 
 name := findUser(id).Map(User.Name).OrElse("anonymous")
 email := findUser(id).FlatMap(User.Email) // when User.Email returns an Optional
@@ -241,6 +249,9 @@ user := future.Go(func() (User, error) { return fetchUser(ctx, id) })
 orders := future.Go(func() ([]Order, error) { return fetchOrders(ctx, id) })
 
 u, err := user.Get(ctx)
+if err != nil {
+	return err
+}
 o, err := orders.Get(ctx)
 ```
 
@@ -252,6 +263,9 @@ success:
 ```go
 total := future.Go(fetchCart).Then(priceCart)
 pages, err := future.All(ctx, future.Go(fetchA), future.Go(fetchB))
+if err != nil {
+	return err
+}
 fastest, err := future.Any(ctx, future.Go(fromMirror1), future.Go(fromMirror2))
 ```
 
@@ -295,7 +309,7 @@ with its contents.
 ```go
 import "github.com/t1sk3/go-utils/types/pq"
 
-tasks := pq.New(func(a, b Task) int { return cmp.Compare(a.Deadline, b.Deadline) })
+tasks := pq.New(func(a, b Task) int { return a.Deadline.Compare(b.Deadline) })
 tasks.Push(t1, t2)
 next, ok := tasks.Pop().Value() // the earliest deadline
 ```
@@ -311,7 +325,9 @@ import "github.com/t1sk3/go-utils/types/sorted"
 prices := sorted.NewMap[time.Time, float64](time.Time.Compare)
 prices.Put(t, 9.99)
 latest := prices.Floor(now) // the most recent price at or before now
-for at, price := range prices.Range(start, end) { ... }
+for at, price := range prices.Range(start, end) {
+	fmt.Println(at, price)
+}
 ```
 
 `Map[K, V]` and `Set[T]` keep their contents in comparator order in an AVL tree. Besides

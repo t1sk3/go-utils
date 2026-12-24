@@ -7,6 +7,16 @@ v0.7.0 is retracted.
 
 ## Unreleased
 
+### Documentation
+
+- Every Go snippet in the README is now compiled by `go test` (`internal/readme`), and the
+  test fails when a README snippet changes without its compiled copy. Snippets that did
+  not compile were fixed: `User` was used both with fields (`u.Age`) and with methods
+  (`User.Age`), several lines were bare expressions whose values were unused, `{ ... }`
+  stood in for loop bodies, and the `pq` example compared deadlines with `cmp.Compare`,
+  which a `time.Time` does not support. The `future` examples overwrote the first error
+  without checking it; they now return it.
+
 ## v0.7.3 (2026-12-24)
 
 Compatible fixes only. It also carries the retraction of v0.7.0.
