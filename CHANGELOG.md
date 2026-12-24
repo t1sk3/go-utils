@@ -9,6 +9,9 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `types/multimap`: `Multimap[K, V]`, a map with any number of values per key, kept in
+  insertion order. Ported from v0.7.0, with a fix: a panic in `RemoveFunc`'s predicate
+  could lose and duplicate the key's values.
 - `types/ring`: `Ring[T]`, a fixed-size buffer that overwrites its oldest value when
   full. Ported from v0.7.0.
 - `types/bimap`: `BiMap[K, V]`, a one-to-one map that looks up from either side. Ported
