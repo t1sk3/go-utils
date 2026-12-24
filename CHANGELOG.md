@@ -9,6 +9,11 @@ v0.7.0 is retracted.
 
 ### Added
 
+- `vector`: `Vec4` with `Of4` and `Convert4`; `Floor`, `Ceil`, `Round`, `ClampLength`
+  and `Slerp` on every vector type; `Vec3.Rotate` around an axis and `Vec3.Extend`;
+  `VecN.ToVec4` and the allocation-free `AddInPlace`, `SubInPlace` and `ScaleInPlace`.
+  Ported from v0.7.0, with a fix: `Slerp` returned NaN for vectors longer than about
+  1e154, because their dot product overflowed.
 - `sorted.Map` and `sorted.Set`: `RangeClosed`, `From`, `Until`, `BackwardFrom` and
   `BackwardRange` for the other kinds of bounds, and `Rank` and `At` for order
   statistics in logarithmic time. Ported from v0.7.0. Each node now also stores its

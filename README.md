@@ -51,7 +51,7 @@ top := stream.FromMap(counts).
 | [`sorted`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/sorted) | `Map[K, V]` and `Set[T]` in comparator order, with floor, ceiling and range queries |
 | [`linked`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/linked) | `Map[K, V]` and `Set[T]` in insertion order, and an `LRU` cache built on them |
 | [`pair`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/pair), [`triple`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/triple) | Two or three values of possibly different types |
-| [`vector`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector) | `VecN[T]` of any dimension, and `Vec2[T]` and `Vec3[T]` |
+| [`vector`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector) | `VecN[T]` of any dimension, and `Vec2[T]`, `Vec3[T]` and `Vec4[T]` |
 | [`constraints`](https://pkg.go.dev/github.com/t1sk3/go-utils/types/constraints) | `Integer`, `Number`, `Numeric` and friends for generic code |
 
 ## When not to use this
@@ -255,8 +255,8 @@ Reference: [`pair` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/t
 
 ### vector
 
-`VecN[T]` of any dimension, and `Vec2[T]` and `Vec3[T]` with `X`, `Y` and `Z` fields,
-over any integer or float type.
+`VecN[T]` of any dimension, and `Vec2[T]`, `Vec3[T]` and `Vec4[T]` with `X`, `Y`, `Z`
+and `W` fields, over any integer or float type.
 
 ```go
 pos := vector.Of2(1.0, 2.0) // Vec2[float64]{X: 1, Y: 2}
@@ -266,7 +266,7 @@ normal := a.Sub(b).Cross(c.Sub(b)).Normalize() // Vec3
 
 **Caveat:** arithmetic stays in `T`, but results such as `Normalize` are computed in
 `float64` and converted back, which truncates for integer vectors; convert those first
-with `Convert2`, `Convert3` or `Convert`. Combining `VecN`s of different dimensions
+with `Convert2`, `Convert3`, `Convert4` or `Convert`. Combining `VecN`s of different dimensions
 panics.
 
 Reference: [`vector` on pkg.go.dev](https://pkg.go.dev/github.com/t1sk3/go-utils/types/vector)
