@@ -5,6 +5,7 @@
 // The types themselves live in subpackages:
 //
 //   - [github.com/t1sk3/go-utils/types/optional]: Optional, a value that may be absent
+//   - [github.com/t1sk3/go-utils/types/result]: Result, a value or an error held as one value
 //   - [github.com/t1sk3/go-utils/types/deque]: Deque, a double-ended queue
 //   - [github.com/t1sk3/go-utils/types/pq]: Queue, a priority queue ordered by a comparator
 //   - [github.com/t1sk3/go-utils/types/pair]: Pair, two values of possibly different types
@@ -12,6 +13,6 @@
 //   - [github.com/t1sk3/go-utils/types/sorted]: Map and Set, kept in comparator order
 //   - [github.com/t1sk3/go-utils/types/set]: Set, an unordered collection of distinct values
 //   - [github.com/t1sk3/go-utils/types/linked]: Map and Set that remember insertion order
-//   - [github.com/t1sk3/go-utils/types/vector]: VecN, Vec2 and Vec3, Euclidean vectors with the usual arithmetic
+//   - [github.com/t1sk3/go-utils/types/vector]: VecN, Vec2, Vec3 and Vec4, Euclidean vectors with the usual arithmetic
 //   - [github.com/t1sk3/go-utils/types/constraints]: Integer, Number, Numeric and friends for generic code
 package types
