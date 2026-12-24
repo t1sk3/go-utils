@@ -14,6 +14,10 @@ the module is at v0, so minor releases may break the API.
 - The `sorted` example in the README and package documentation used
   `sorted.NewOrderedMap[time.Time, float64]()`, which does not compile because
   `time.Time` is not `cmp.Ordered`. It now uses `sorted.NewMap[time.Time, float64](time.Time.Compare)`.
+- `linked.Map` and `linked.Set` `PopFirst` and `PopLast` remove an entry whose key is not
+  equal to itself, such as NaN. They used to return it without removing it, so `Len`
+  never dropped and an eviction loop such as `for m.Len() > limit { m.PopFirst() }` never
+  ended. Popping such an entry takes time linear in `Len`; other pops stay constant time.
 - `concurrent.Map.ComputeIfAbsent` no longer leaves the Map read-locked when the lookup
   panics on an unhashable key. Every later write used to deadlock.
 - `future.All` and `future.Any` panic on the caller's goroutine for a nil `*Future`,

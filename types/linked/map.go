@@ -15,6 +15,12 @@
 //		cache.PopFirst()
 //	}
 //
+// Keys are compared the way map keys are. A NaN is not equal to itself, so each one
+// added is a separate entry that Get, Has, Remove, MoveToBack and MoveToFront never
+// find. Iteration, PopFirst, PopLast and Clear do reach it; popping such an entry takes
+// time linear in Len instead of constant time. If K is an interface type, a key holding
+// something unhashable, such as a slice, makes the method panic.
+//
 // The zero values are empty and ready to use. A Map or Set must not be copied after
 // first use, and neither is safe for concurrent use without external locking.
 package linked
@@ -158,7 +164,7 @@ func (m *Map[K, V]) Last() optional.Optional[pair.Pair[K, V]] {
 func (m *Map[K, V]) PopFirst() optional.Optional[pair.Pair[K, V]] {
 	e := m.first.entry()
 	if m.first != nil {
-		m.Remove(m.first.key)
+		m.removeNode(m.first)
 	}
 	return e
 }
@@ -168,7 +174,7 @@ func (m *Map[K, V]) PopFirst() optional.Optional[pair.Pair[K, V]] {
 func (m *Map[K, V]) PopLast() optional.Optional[pair.Pair[K, V]] {
 	e := m.last.entry()
 	if m.last != nil {
-		m.Remove(m.last.key)
+		m.removeNode(m.last)
 	}
 	return e
 }
@@ -248,6 +254,24 @@ func (m *Map[K, V]) linkLast(n *node[K, V]) {
 		m.first = n
 	}
 	m.last = n
+}
+
+// removeNode removes n from the list and the hash map. It takes constant time unless
+// n's key is not equal to itself, such as NaN: delete cannot remove such a key, so the
+// hash map is rebuilt from the list without it, which takes time linear in Len.
+func (m *Map[K, V]) removeNode(n *node[K, V]) {
+	m.unlink(n)
+	if n.key == n.key {
+		delete(m.nodes, n.key)
+		return
+	}
+	nodes := make(map[K]*node[K, V], len(m.nodes))
+	for l := m.first; l != nil; l = l.next {
+		// Every other key that is not equal to itself gets an entry of its own again,
+		// as it did when it was added.
+		nodes[l.key] = l
+	}
+	m.nodes = nodes
 }
 
 // unlink removes n from the list, leaving its prev and next unset.
