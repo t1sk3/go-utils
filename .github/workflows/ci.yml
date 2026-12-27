@@ -94,7 +94,7 @@ jobs:
           go-version: stable
 
       - name: Staticcheck
-        run: scripts/each-module.sh go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+        run: scripts/each-module.sh go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
       # The modules have no third-party dependencies, so this reports vulnerabilities in
       # the parts of the standard library that the code calls.
