@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a new package or a larger feature
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        These modules stay small on purpose. See
+        [Scope](https://github.com/t1sk3/go-utils/blob/main/CONTRIBUTING.md#scope).
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Real use case
+      description: Code that exists, or will, and needs this.
+    validations:
+      required: true
+  - type: textarea
+    id: stdlib
+    attributes:
+      label: Why the standard library is not enough
+    validations:
+      required: true
+  - type: textarea
+    id: maintenance
+    attributes:
+      label: Why it is worth maintaining here
+    validations:
+      required: true

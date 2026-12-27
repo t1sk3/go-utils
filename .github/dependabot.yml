@@ -1,0 +1,11 @@
+# The Go modules have no third-party dependencies, so only the pinned actions need
+# updates. The tool versions in ci.yml (staticcheck, apidiff) are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

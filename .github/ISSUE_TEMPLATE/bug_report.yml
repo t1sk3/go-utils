@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not behave as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Do not report security problems here. See
+        [SECURITY.md](https://github.com/t1sk3/go-utils/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Module and version
+      placeholder: github.com/t1sk3/go-utils/collections v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: go
+    attributes:
+      label: Go version and platform
+      description: The output of `go version`.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal program that shows the problem
+      render: go
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
